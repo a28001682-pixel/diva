@@ -1,23 +1,12 @@
 /**
  * DIVA (Digital Identity Vulnerability and Authenticity)
  * Self-contained Cloudflare Pages _worker.js + Cloudflare D1 backend.
- *
- * SETUP IN CLOUDFLARE PAGES (no build command needed):
- * 1. Create a D1 database (e.g. "diva-db") in Cloudflare Dashboard -> Workers & Pages -> D1.
- * 2. In your Cloudflare Pages project -> Settings -> Functions -> D1 database bindings:
- *    - Variable name: DB
- *    - D1 database: diva-db
- * 3. In Settings -> Environment variables, add:
- *    - ADMIN_PASSWORD = your-chosen-secret-password
- *    (Default fallback if not set: "diva-admin-2026")
- * 4. Database tables are created automatically on the first request. No SQL file needed.
  */
 
 const DEFAULT_ADMIN_PASSWORD = "diva-admin-2026";
-const DEFAULT_GROUP_CAP = 60;      // Max submissions per age group (recruit ~60 to get 50 valid)
-const DEFAULT_MIN_SECONDS = 90;    // Faster completions are flagged as "fast"
+const DEFAULT_GROUP_CAP = 60;
+const DEFAULT_MIN_SECONDS = 90;
 
-/* Server-side answer key — NEVER placed in index.html */
 const ANSWER_KEY = {
   S1: {
     truth: "authentic",
@@ -51,10 +40,7 @@ const CORS_HEADERS = {
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...CORS_HEADERS
-    }
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS }
   });
 }
 
@@ -159,7 +145,9 @@ function scoreSubmission(payload, minSeconds) {
   }
 
   const q5 = Array.isArray(payload.q5) ? payload.q5 : [];
-  const q5ReportedPolice = victim ? (q5.includes("police") ? 1 : 0) : null;
+  const q5ReportedPolice = victim
+    ? (q5.includes("yes") || q5.includes("police") ? 1 : (q5.includes("no") ? 0 : null))
+    : null;
 
   const trials = Array.isArray(payload.trials) ? payload.trials : [];
   const byStim = {};
@@ -178,18 +166,9 @@ function scoreSubmission(payload, minSeconds) {
     if (resp === "unsure") unsureCount += 1;
     if (conf >= 1 && conf <= 5) confs.push(conf);
 
-    byStim[t.stimId] = {
-      resp,
-      conf,
-      correct,
-      ms: Number(t.ms) || 0
-    };
+    byStim[t.stimId] = { resp, conf, correct, ms: Number(t.ms) || 0 };
     debriefItems.push({
-      stimId: t.stimId,
-      yours: resp,
-      truth: key.truth,
-      why: key.why,
-      correct: Boolean(correct)
+      stimId: t.stimId, yours: resp, truth: key.truth, why: key.why, correct: Boolean(correct)
     });
   }
 
@@ -213,20 +192,10 @@ function scoreSubmission(payload, minSeconds) {
   if (payload.q11 === "yes") flags.push("outside_help");
 
   return {
-    victim,
-    q3,
-    q4,
-    q4Mean,
-    q5,
-    q5ReportedPolice,
+    victim, q3, q4, q4Mean, q5, q5ReportedPolice,
     q5Barrier: victim ? (payload.q5barrier || null) : null,
-    byStim,
-    debriefItems,
-    detectionScore,
-    unsureCount,
-    meanConfidence,
-    durationSec,
-    flags: flags.join(",")
+    byStim, debriefItems, detectionScore, unsureCount, meanConfidence,
+    durationSec, flags: flags.join(",")
   };
 }
 
@@ -239,54 +208,35 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    // Route API requests
     if (path.startsWith("/api/")) {
       if (!env || !env.DB) {
-        return jsonResponse({
-          ok: false,
-          error: "db_not_bound",
-          message: "Cloudflare D1 database is not bound. Add a D1 binding named DB in Cloudflare Pages Settings."
-        }, 500);
+        return jsonResponse({ ok: false, error: "db_not_bound", message: "Database binding DB is missing." }, 500);
       }
 
       try {
         await ensureSchema(env.DB);
 
-        // 1. Public quota status check
         if (path === "/api/status" && request.method === "GET") {
           const settings = await getSettings(env.DB);
           const counts = await getGroupCounts(env.DB);
           return jsonResponse({
-            ok: true,
-            cap: settings.groupCap,
-            counts,
-            full: {
-              "18-24": counts["18-24"] >= settings.groupCap,
-              "25-34": counts["25-34"] >= settings.groupCap
-            }
+            ok: true, cap: settings.groupCap, counts,
+            full: { "18-24": counts["18-24"] >= settings.groupCap, "25-34": counts["25-34"] >= settings.groupCap }
           });
         }
 
-        // 2. Public response submission
         if (path === "/api/submit" && request.method === "POST") {
           const payload = await request.json();
           const ageGroup = String(payload.ageGroup || "");
-          if (!VALID_GROUPS.has(ageGroup)) {
-            return jsonResponse({ ok: false, error: "invalid_age_group" }, 400);
-          }
+          if (!VALID_GROUPS.has(ageGroup)) return jsonResponse({ ok: false, error: "invalid_age_group" }, 400);
 
           const settings = await getSettings(env.DB);
           const counts = await getGroupCounts(env.DB);
-          if (counts[ageGroup] >= settings.groupCap) {
-            return jsonResponse({ ok: false, error: "group_full" }, 409);
-          }
+          if (counts[ageGroup] >= settings.groupCap) return jsonResponse({ ok: false, error: "group_full" }, 409);
 
           const scored = scoreSubmission(payload, settings.minSeconds);
           const pid = String(payload.participantId || crypto.randomUUID());
-          const s1 = scored.byStim.S1 || {};
-          const s2 = scored.byStim.S2 || {};
-          const s3 = scored.byStim.S3 || {};
-          const s4 = scored.byStim.S4 || {};
+          const s1 = scored.byStim.S1 || {}, s2 = scored.byStim.S2 || {}, s3 = scored.byStim.S3 || {}, s4 = scored.byStim.S4 || {};
           const dev = payload.device || {};
 
           await env.DB.prepare(`
@@ -303,89 +253,40 @@ export default {
               q8_trust, q9_verify, q10_reason, q11_outside_help,
               duration_sec, flags, device_mobile, device_w, device_h, page_ms_json
             ) VALUES (
-              ?, ?, ?, ?,
-              ?, ?, ?, ?,
-              ?, ?, ?, ?, ?,
-              ?, ?, ?,
-              ?, ?, ?, ?,
-              ?, ?, ?, ?,
-              ?, ?, ?, ?,
-              ?, ?, ?, ?,
-              ?, ?, ?, ?,
-              ?, ?, ?, ?,
-              ?, ?, ?, ?, ?, ?
+              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
           `).bind(
-            pid,
-            String(payload.studyVersion || "v2.0"),
-            String(payload.startedAt || ""),
-            String(payload.submittedAt || new Date().toISOString()),
-            ageGroup,
-            String(payload.gender || ""),
-            scored.victim,
-            JSON.stringify(scored.q3),
-            scored.q4.emotional ?? null,
-            scored.q4.safety ?? null,
-            scored.q4.trust ?? null,
-            scored.q4.confidence ?? null,
-            scored.q4Mean,
-            JSON.stringify(scored.q5),
-            scored.q5ReportedPolice,
-            scored.q5Barrier,
+            pid, String(payload.studyVersion || "v2.1"), String(payload.startedAt || ""), String(payload.submittedAt || new Date().toISOString()),
+            ageGroup, String(payload.gender || ""), scored.victim, JSON.stringify(scored.q3),
+            scored.q4.emotional ?? null, scored.q4.safety ?? null, scored.q4.trust ?? null, scored.q4.confidence ?? null, scored.q4Mean,
+            JSON.stringify(scored.q5), scored.q5ReportedPolice, scored.q5Barrier,
             s1.resp ?? null, s1.conf ?? null, s1.correct ?? null, s1.ms ?? null,
             s2.resp ?? null, s2.conf ?? null, s2.correct ?? null, s2.ms ?? null,
             s3.resp ?? null, s3.conf ?? null, s3.correct ?? null, s3.ms ?? null,
             s4.resp ?? null, s4.conf ?? null, s4.correct ?? null, s4.ms ?? null,
-            JSON.stringify(payload.order || []),
-            scored.detectionScore,
-            scored.unsureCount,
-            scored.meanConfidence,
-            Number(payload.q8) || null,
-            Number(payload.q9) || null,
-            String(payload.q10 || ""),
-            String(payload.q11 || ""),
-            scored.durationSec,
-            scored.flags,
-            dev.mobile ? 1 : 0,
-            Number(dev.w) || null,
-            Number(dev.h) || null,
-            JSON.stringify(payload.pageMs || {})
+            JSON.stringify(payload.order || []), scored.detectionScore, scored.unsureCount, scored.meanConfidence,
+            Number(payload.q8) || null, Number(payload.q9) || null, String(payload.q10 || ""), String(payload.q11 || ""),
+            scored.durationSec, scored.flags, dev.mobile ? 1 : 0, Number(dev.w) || null, Number(dev.h) || null, JSON.stringify(payload.pageMs || {})
           ).run();
 
-          return jsonResponse({
-            ok: true,
-            participantId: pid,
-            score: scored.detectionScore,
-            items: scored.debriefItems
-          });
+          return jsonResponse({ ok: true, participantId: pid, score: scored.detectionScore, items: scored.debriefItems });
         }
 
-        // 3. Admin login check
         if (path === "/api/admin/login" && request.method === "POST") {
           const body = await request.json().catch(() => ({}));
-          if (String(body.password || "") === getAdminPassword(env)) {
-            return jsonResponse({ ok: true });
-          }
+          if (String(body.password || "") === getAdminPassword(env)) return jsonResponse({ ok: true });
           return jsonResponse({ ok: false, error: "unauthorized" }, 401);
         }
 
-        // 4. Protected Admin routes
         if (path.startsWith("/api/admin/")) {
-          if (!isAuthorized(request, env)) {
-            return jsonResponse({ ok: false, error: "unauthorized" }, 401);
-          }
+          if (!isAuthorized(request, env)) return jsonResponse({ ok: false, error: "unauthorized" }, 401);
 
           if (path === "/api/admin/data" && request.method === "GET") {
             const settings = await getSettings(env.DB);
-            const { results } = await env.DB
-              .prepare("SELECT * FROM responses ORDER BY submitted_at DESC")
-              .all();
-            return jsonResponse({
-              ok: true,
-              settings,
-              answerKey: ANSWER_KEY,
-              responses: results || []
-            });
+            const { results } = await env.DB.prepare("SELECT * FROM responses ORDER BY submitted_at DESC").all();
+            return jsonResponse({ ok: true, settings, answerKey: ANSWER_KEY, responses: results || [] });
           }
 
           if (path === "/api/admin/settings" && request.method === "PUT") {
@@ -412,15 +313,7 @@ export default {
       }
     }
 
-    // Serve static files from Cloudflare Pages (index.html, admin.html, s1.jpg–s4.jpg)
-    if (env && env.ASSETS) {
-      return env.ASSETS.fetch(request);
-    }
-
-    return jsonResponse({
-      ok: true,
-      service: "DIVA Cloudflare Worker API",
-      endpoints: ["/api/status", "/api/submit", "/api/admin/login", "/api/admin/data"]
-    });
+    if (env && env.ASSETS) return env.ASSETS.fetch(request);
+    return jsonResponse({ ok: true, service: "DIVA API" });
   }
 };
