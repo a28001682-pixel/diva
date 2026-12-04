@@ -18,6 +18,8 @@
   .brand{font-weight:800;letter-spacing:.14em;font-size:19px}
   #progress{flex:1;height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow:hidden;visibility:hidden}
   #progress i{display:block;height:100%;width:0;background:#6ee7e7;transition:width .3s ease}
+  .admin-link{color:rgba(255,255,255,.88);text-decoration:none;font-size:13px;font-weight:600;padding:6px 12px;border:1px solid rgba(255,255,255,.32);border-radius:8px;white-space:nowrap}
+  .admin-link:hover{background:rgba(255,255,255,.14);color:#fff}
   main{max-width:740px;margin:0 auto;padding:24px 16px 56px}
   .card{background:var(--card);border-radius:16px;padding:28px 24px;box-shadow:0 2px 10px rgba(20,35,65,.06);border:1px solid var(--border)}
   h1{font-size:25px;line-height:1.25;color:var(--navy);margin:0 0 10px}
@@ -80,6 +82,7 @@
 <header class="top">
   <div class="brand">DIVA</div>
   <div id="progress"><i></i></div>
+  <a class="admin-link" href="admin.html">Admin Panel</a>
 </header>
 <main id="app"></main>
 <footer>DIVA research study. Participation is voluntary and anonymous.</footer>
