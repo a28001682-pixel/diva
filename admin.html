@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIVA Admin Panel — Research Dashboard & Data Export</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root{
+    --navy:#162b4d; --navy-dark:#0e1d36; --teal:#0f7a82; --teal-soft:#e6f4f5;
+    --bg:#f2f5fa; --card:#ffffff; --ink:#1b2432; --muted:#5a6577;
+    --border:#dce4f0; --amber:#d97706; --err:#b91c1c; --ok:#157347;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.5}
+  header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.08em}
+  .badge{background:rgba(255,255,255,.16);font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;letter-spacing:0}
+  .top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .top-link{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:6px 12px;border:1px solid rgba(255,255,255,.3);border-radius:8px}
+  .top-link:hover{background:rgba(255,255,255,.12)}
+  main{max-width:1180px;margin:0 auto;padding:22px 16px 56px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:0 2px 8px rgba(15,30,60,.05);margin-bottom:18px}
+  .login-wrap{max-width:440px;margin:48px auto}
+  h1{margin:0 0 8px;color:var(--navy);font-size:22px}
+  h2{margin:0 0 12px;color:var(--navy);font-size:17px}
+  .muted{color:var(--muted);font-size:13.5px}
+  label.lbl{display:block;font-weight:600;font-size:13.5px;margin:12px 0 5px;color:var(--navy)}
+  input[type="password"],input[type="text"],input[type="number"],select{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:9px;font:inherit;background:#fff}
+  input:focus,select:focus{outline:none;border-color:var(--teal)}
+  button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:9px 16px;cursor:pointer;transition:opacity .15s}
+  button:hover{opacity:.9}
+  .btn-primary{background:var(--teal);color:#fff}
+  .btn-navy{background:var(--navy);color:#fff}
+  .btn-soft{background:#edf2f9;color:var(--navy)}
+  .btn-danger{background:#fee2e2;color:var(--err)}
+  .btn-sm{padding:5px 10px;font-size:12.5px}
+  .err{color:var(--err);font-size:13.5px;margin-top:8px;min-height:18px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:16px}
+  .kpi .k-lbl{font-size:12.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .kpi .k-val{font-size:28px;font-weight:800;color:var(--navy);margin-top:4px;line-height:1.15}
+  .kpi .k-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .quota-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .bar-bg{height:12px;background:#e6edf7;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  .bar-fill{height:100%;background:var(--teal);border-radius:999px;transition:width .3s}
+  .charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-bottom:18px}
+  .chart-box{position:relative;height:250px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filters select,.filters input{width:auto;padding:7px 10px;font-size:13.5px}
+  .export-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{background:#f5f8fc;color:var(--navy);font-weight:700;position:sticky;top:0}
+  tr:hover td{background:#f9fbfe}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+  .tag-ok{background:#dcfce7;color:var(--ok)}
+  .tag-warn{background:#fef3c7;color:#92400e}
+  .tag-blue{background:#dbeafe;color:#1e40af}
+  .modal-bg{position:fixed;inset:0;background:rgba(14,29,54,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:14px;max-width:680px;width:100%;max-height:85vh;overflow-y:auto;padding:22px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+  .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+  .detail-item{background:#f8fafd;border:1px solid var(--border);border-radius:9px;padding:10px}
+  .detail-item b{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase}
+  .toast{position:fixed;bottom:18px;right:18px;background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none;z-index:60}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">DIVA <span class="badge">ADMIN PANEL</span></div>
+  <div class="top-actions">
+    <a class="top-link" href="index.html">Participant Site</a>
+    <button class="btn-soft btn-sm hidden" id="refreshBtn">Refresh</button>
+    <button class="btn-soft btn-sm hidden" id="logoutBtn">Log Out</button>
+  </div>
+</header>
+
+<main>
+  <!-- Login View -->
+  <section id="loginView" class="card login-wrap">
+    <h1>Researcher Sign In</h1>
+    <p class="muted">Sign in to view Cloudflare D1 responses, check age-group quotas, and export datasets (PDF, CSV, Excel, JSON).</p>
+    <label class="lbl" for="apiBaseInput">Cloudflare API URL (leave blank if hosted on same Cloudflare Pages site)</label>
+    <input type="text" id="apiBaseInput" placeholder="Leave blank for same-site Cloudflare Pages">
+    <label class="lbl" for="pwInput">Admin Password</label>
+    <input type="password" id="pwInput" placeholder="Enter your admin password">
+    <div class="err" id="loginErr"></div>
+    <div style="margin-top:12px">
+      <button class="btn-primary" id="loginBtn" style="width:100%">Sign In</button>
+    </div>
+  </section>
+
+  <!-- Dashboard View -->
+  <section id="dashView" class="hidden">
+    <!-- Export & Controls Bar -->
+    <div class="card">
+      <div class="toolbar" style="margin-bottom:0">
+        <div>
+          <h2 style="margin:0">Export Research Data</h2>
+          <div class="muted">Download the currently filtered dataset or full cyberpsychology summary report.</div>
+        </div>
+        <div class="export-btns">
+          <button class="btn-navy" id="expPdf">Download PDF Report</button>
+          <button class="btn-primary" id="expCsv">Download CSV</button>
+          <button class="btn-soft" id="expXls">Download Excel (.xls)</button>
+          <button class="btn-soft" id="expJson">Download JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- Quotas & Settings -->
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0">Age-Group Quotas &amp; Study Controls</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="muted">Group Cap:</label>
+          <input type="number" id="setCap" value="60" min="1" max="5000" style="width:82px;padding:6px 8px">
+          <label class="muted">Min Sec:</label>
+          <input type="number" id="setMinSec" value="90" min="0" max="3600" style="width:82px;padding:6px 8px">
+          <button class="btn-soft btn-sm" id="saveSettingsBtn">Save Settings</button>
+        </div>
+      </div>
+      <div class="quota-grid" id="quotaGrid"></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="card">
+        <h2>Age Group Comparison (18–24 vs 25–34)</h2>
+        <div class="chart-box"><canvas id="chartGroups"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Item-Level Detection Accuracy (S1–S4)</h2>
+        <div class="chart-box"><canvas id="chartItems"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Cybercrime Victimisation Types (Q3)</h2>
+        <div class="chart-box"><canvas id="chartCyber"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Responses Table -->
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0">Participant Responses (<span id="rowCount">0</span>)</h2>
+        <div class="filters">
+          <select id="fGroup">
+            <option value="all">All Age Groups</option>
+            <option value="18-24">18–24 years</option>
+            <option value="25-34">25–34 years</option>
+          </select>
+          <select id="fQuality">
+            <option value="all">All Quality</option>
+            <option value="valid">Valid only (no flags)</option>
+            <option value="flagged">Flagged only</option>
+          </select>
+          <select id="fVictim">
+            <option value="all">Victim: All</option>
+            <option value="1">Victims only</option>
+            <option value="0">Non-victims only</option>
+          </select>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Submitted</th>
+              <th>ID</th>
+              <th>Age Group</th>
+              <th>Gender</th>
+              <th>Score (/4)</th>
+              <th>Conf (&#9733;)</th>
+              <th>Trust (&#9733;)</th>
+              <th>Verify (&#9733;)</th>
+              <th>Victim</th>
+              <th>Impact (&#9733;)</th>
+              <th>Time (s)</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="respBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Detail Modal -->
+<div class="modal-bg" id="detailModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0">Participant Record</h2>
+      <button class="btn-soft btn-sm" id="closeDetailBtn">Close</button>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-bg" id="deleteModal">
+  <div class="modal" style="max-width:420px">
+    <h2>Delete Response?</h2>
+    <p class="muted" id="deleteMsg">Remove this record permanently?</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn-soft" id="cancelDelBtn">Cancel</button>
+      <button class="btn-danger" id="confirmDelBtn">Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STATE = {
+  apiBase: "",
+  token: "",
+  settings: { groupCap: 60, minSeconds: 90 },
+  responses: [],
+  filtered: [],
+  charts: {},
+  pendingDeleteId: null
+};
+
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { t.style.display = "none"; }, 2800);
+}
+
+function apiUrl(path){
+  return (STATE.apiBase ? STATE.apiBase.replace(/\/$/, "") : "") + path;
+}
+
+function avg(arr){
+  const nums = arr.map(Number).filter(n => Number.isFinite(n));
+  return nums.length ? (nums.reduce((a,b)=>a+b,0) / nums.length) : 0;
+}
+
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+async function loginLive(){
+  const err = document.getElementById("loginErr");
+  const btn = document.getElementById("loginBtn");
+  err.textContent = "";
+  STATE.apiBase = document.getElementById("apiBaseInput").value.trim();
+  STATE.token = document.getElementById("pwInput").value;
+  if (!STATE.token) { err.textContent = "Please enter your admin password."; return; }
+
+  btn.disabled = true;
+  btn.textContent = "Signing in...";
+  try {
+    const res = await fetch(apiUrl("/api/admin/login"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: STATE.token })
+    });
+    const j = await res.json();
+    if (!res.ok || !j.ok) {
+      err.textContent = res.status === 401 ? "Incorrect admin password." : (j.message || "Could not connect to Cloudflare Worker.");
+      return;
+    }
+    enterDashboard();
+    await loadData();
+  } catch (e) {
+    err.textContent = "Could not reach /api/admin/login. Check that _worker.js is deployed and D1 binding DB is active.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Sign In";
+  }
+}
+
+function enterDashboard(){
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("dashView").classList.remove("hidden");
+  document.getElementById("refreshBtn").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.remove("hidden");
+}
+
+async function loadData(){
+  try {
+    const res = await fetch(apiUrl("/api/admin/data"), {
+      headers: { "Authorization": "Bearer " + STATE.token }
+    });
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || "auth");
+    STATE.responses = j.responses || [];
+    STATE.settings = j.settings || STATE.settings;
+    document.getElementById("setCap").value = STATE.settings.groupCap;
+    document.getElementById("setMinSec").value = STATE.settings.minSeconds;
+    renderDashboard();
+    showToast("Loaded " + STATE.responses.length + " responses from Cloudflare D1");
+  } catch (e) {
+    showToast("Error loading data: " + e.message);
+  }
+}
+
+function applyFilters(){
+  const g = document.getElementById("fGroup").value;
+  const q = document.getElementById("fQuality").value;
+  const v = document.getElementById("fVictim").value;
+  STATE.filtered = STATE.responses.filter(r => {
+    if (g !== "all" && r.age_group !== g) return false;
+    if (q === "valid" && r.flags) return false;
+    if (q === "flagged" && !r.flags) return false;
+    if (v !== "all" && String(r.victim) !== v) return false;
+    return true;
+  });
+}
+
+function renderDashboard(){
+  applyFilters();
+  const all = STATE.responses;
+  const rows = STATE.filtered;
+  const validCount = all.filter(r => !r.flags).length;
+  const victims = all.filter(r => Number(r.victim) === 1);
+  const impactVals = victims.map(r => r.q4_mean).filter(x => x != null);
+
+  document.getElementById("kpiGrid").innerHTML = [
+    { l: "Total Responses", v: all.length, s: `${validCount} valid / ${all.length - validCount} flagged` },
+    { l: "Mean Detection", v: `${avg(all.map(r=>r.detection_score)).toFixed(2)} / 4`, s: `${(avg(all.map(r=>r.detection_score))/4*100).toFixed(1)}% accuracy` },
+    { l: "Mean Confidence", v: `${avg(all.map(r=>r.mean_confidence)).toFixed(2)} ★`, s: "1–5 star scale (Q7)" },
+    { l: "Cybercrime Victims", v: `${all.length ? Math.round(victims.length/all.length*100) : 0}%`, s: `${victims.length} of ${all.length} participants` },
+    { l: "Mean Impact (Q4)", v: impactVals.length ? `${avg(impactVals).toFixed(2)} ★` : "—", s: "Among victims (1–5 ★)" },
+    { l: "Trust / Verify", v: `${avg(all.map(r=>r.q8_trust)).toFixed(1)}★ / ${avg(all.map(r=>r.q9_verify)).toFixed(1)}★`, s: "Q8 trust / Q9 verify" }
+  ].map(k => `<div class="kpi"><div class="k-lbl">${k.l}</div><div class="k-val">${k.v}</div><div class="k-sub">${k.s}</div></div>`).join("");
+
+  const g1 = all.filter(r => r.age_group === "18-24");
+  const g2 = all.filter(r => r.age_group === "25-34");
+  const cap = STATE.settings.groupCap || 60;
+  document.getElementById("quotaGrid").innerHTML = [
+    { label: "Group 1: 18 to 24 years", list: g1 },
+    { label: "Group 2: 25 to 34 years", list: g2 }
+  ].map(g => {
+    const valid = g.list.filter(r => !r.flags).length;
+    const pct = Math.min(100, Math.round((g.list.length / cap) * 100));
+    return `<div>
+      <div style="display:flex;justify-content:space-between;font-weight:600"><span>${g.label}</span><span>${g.list.length} / ${cap} cap (${valid} valid)</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="muted">Target: 50 valid responses &middot; Mean score: ${avg(g.list.map(r=>r.detection_score)).toFixed(2)} / 4</div>
+    </div>`;
+  }).join("");
+
+  renderCharts(all, g1, g2);
+  renderTable(rows);
+}
+
+function renderCharts(all, g1, g2){
+  if (typeof Chart === "undefined") return;
+  Object.values(STATE.charts).forEach(c => c.destroy());
+  STATE.charts = {};
+
+  STATE.charts.groups = new Chart(document.getElementById("chartGroups"), {
+    type: "bar",
+    data: {
+      labels: ["Detection (/4)", "Confidence (★)", "Trust (★)", "Verify (★)"],
+      datasets: [
+        { label: "18–24 yrs", data: [avg(g1.map(r=>r.detection_score)), avg(g1.map(r=>r.mean_confidence)), avg(g1.map(r=>r.q8_trust)), avg(g1.map(r=>r.q9_verify))], backgroundColor: "#162b4d", borderRadius: 6 },
+        { label: "25–34 yrs", data: [avg(g2.map(r=>r.detection_score)), avg(g2.map(r=>r.mean_confidence)), avg(g2.map(r=>r.q8_trust)), avg(g2.map(r=>r.q9_verify))], backgroundColor: "#0f7a82", borderRadius: 6 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 5 } } }
+  });
+
+  const itemAcc = ["s1_correct","s2_correct","s3_correct","s4_correct"].map(k => all.length ? Math.round(avg(all.map(r=>r[k])) * 100) : 0);
+  STATE.charts.items = new Chart(document.getElementById("chartItems"), {
+    type: "bar",
+    data: {
+      labels: ["S1 (Authentic)", "S2 (AI)", "S3 (Manipulated)", "S4 (Authentic)"],
+      datasets: [{ label: "% Correctly Classified", data: itemAcc, backgroundColor: ["#157347","#d97706","#6366f1","#0f7a82"], borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+  });
+
+  const cyberCounts = { phishing:0, finfraud:0, fakeprofile:0, stalking:0, idtheft:0, deepfake:0, otherfraud:0 };
+  all.forEach(r => {
+    try { JSON.parse(r.q3_json || "[]").forEach(k => { if (k in cyberCounts) cyberCounts[k]++; }); } catch (e) {}
+  });
+  STATE.charts.cyber = new Chart(document.getElementById("chartCyber"), {
+    type: "bar",
+    data: {
+      labels: ["Phishing","Fin Fraud","Fake Profile","Stalking","ID Theft","Deepfake","Other"],
+      datasets: [{ label: "Participants", data: Object.values(cyberCounts), backgroundColor: "#162b4d", borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+function renderTable(rows){
+  document.getElementById("rowCount").textContent = rows.length;
+  const tbody = document.getElementById("respBody");
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:24px" class="muted">No responses recorded yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `<tr>
+    <td>${esc((r.submitted_at || "").slice(0,16).replace("T"," "))}</td>
+    <td><code>${esc((r.participant_id || "").slice(0,8))}</code></td>
+    <td><span class="tag tag-blue">${esc(r.age_group)}</span></td>
+    <td>${esc(r.gender)}</td>
+    <td><strong>${r.detection_score ?? 0} / 4</strong></td>
+    <td>${r.mean_confidence ?? "—"} ★</td>
+    <td>${r.q8_trust ?? "—"} ★</td>
+    <td>${r.q9_verify ?? "—"} ★</td>
+    <td>${Number(r.victim)===1 ? "Yes" : "No"}</td>
+    <td>${r.q4_mean != null ? r.q4_mean + " ★" : "—"}</td>
+    <td>${r.duration_sec ?? "—"}</td>
+    <td>${r.flags ? `<span class="tag tag-warn">${esc(r.flags)}</span>` : `<span class="tag tag-ok">Valid</span>`}</td>
+    <td>
+      <button class="btn-soft btn-sm" data-view="${esc(r.participant_id)}">View</button>
+      <button class="btn-danger btn-sm" data-del="${esc(r.participant_id)}">Del</button>
+    </td>
+  </tr>`).join("");
+
+  tbody.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.view)));
+  tbody.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => openDelete(b.dataset.del)));
+}
+
+function openDetail(id){
+  const r = STATE.responses.find(x => x.participant_id === id);
+  if (!r) return;
+  let q3 = [], q5 = [];
+  try { q3 = JSON.parse(r.q3_json || "[]"); } catch (e) {}
+  try { q5 = JSON.parse(r.q5_json || "[]"); } catch (e) {}
+
+  document.getElementById("detailContent").innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-item"><b>Participant ID</b>${esc(r.participant_id)}</div>
+      <div class="detail-item"><b>Age Group & Gender</b>${esc(r.age_group)} &middot; ${esc(r.gender)}</div>
+      <div class="detail-item"><b>Detection Score</b>${r.detection_score} / 4 (Unsure: ${r.unsure_count})</div>
+      <div class="detail-item"><b>Mean Confidence (Q7)</b>${r.mean_confidence} / 5 ★</div>
+      <div class="detail-item"><b>Trust (Q8) / Verify (Q9)</b>${r.q8_trust}★ / ${r.q9_verify}★</div>
+      <div class="detail-item"><b>Trust Factor (Q10)</b>${esc(r.q10_reason)}</div>
+      <div class="detail-item"><b>Duration & Flags</b>${r.duration_sec}s &middot; ${r.flags ? esc(r.flags) : "Valid"}</div>
+      <div class="detail-item"><b>Outside Help (Q11)</b>${esc(r.q11_outside_help)}</div>
+    </div>
+    <h3 style="margin:14px 0 6px;color:var(--navy)">Cybercrime &amp; Impact (Q3–Q5)</h3>
+    <p class="muted" style="margin:0 0 8px"><strong>Q3:</strong> ${esc(q3.join(", ") || "None")} &middot; <strong>Q4 Mean:</strong> ${r.q4_mean ?? "N/A"} &middot; <strong>Q5:</strong> ${esc(q5.join(", ") || "N/A")} &middot; <strong>Barrier:</strong> ${esc(r.q5_barrier || "N/A")}</p>
+    <h3 style="margin:14px 0 6px;color:var(--navy)">Media Authenticity Trials (S1–S4)</h3>
+    <table>
+      <thead><tr><th>Item</th><th>Answer</th><th>Confidence</th><th>Correct?</th></tr></thead>
+      <tbody>
+        ${[1,2,3,4].map(i=>`<tr><td>S${i}</td><td>${esc(r["s"+i+"_resp"])}</td><td>${r["s"+i+"_conf"]} ★</td><td>${r["s"+i+"_correct"] ? "Yes" : "No"}</td></tr>`).join("")}
+      </tbody>
+    </table>`;
+  document.getElementById("detailModal").classList.add("open");
+}
+
+function openDelete(id){
+  STATE.pendingDeleteId = id;
+  document.getElementById("deleteMsg").textContent = `Permanently delete participant ${id.slice(0,12)}...? This cannot be undone.`;
+  document.getElementById("deleteModal").classList.add("open");
+}
+
+async function confirmDelete(){
+  const id = STATE.pendingDeleteId;
+  document.getElementById("deleteModal").classList.remove("open");
+  if (!id) return;
+  try {
+    const res = await fetch(apiUrl("/api/admin/responses/" + encodeURIComponent(id)), {
+      method: "DELETE",
+      headers: { "Authorization": "Bearer " + STATE.token }
+    });
+    if (!res.ok) throw new Error("delete_failed");
+    STATE.responses = STATE.responses.filter(r => r.participant_id !== id);
+    renderDashboard();
+    showToast("Deleted record from Cloudflare D1");
+  } catch (e) {
+    showToast("Failed to delete record");
+  }
+}
+
+async function saveSettings(){
+  const groupCap = Number(document.getElementById("setCap").value) || 60;
+  const minSeconds = Number(document.getElementById("setMinSec").value) || 90;
+  STATE.settings = { groupCap, minSeconds };
+  try {
+    const res = await fetch(apiUrl("/api/admin/settings"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + STATE.token },
+      body: JSON.stringify(STATE.settings)
+    });
+    if (!res.ok) throw new Error("save_failed");
+    renderDashboard();
+    showToast("Settings saved to Cloudflare D1");
+  } catch (e) {
+    showToast("Could not save settings");
+  }
+}
+
+/* ========================= EXPORTS (CSV, Excel, JSON, PDF) ========================= */
+const EXPORT_COLS = [
+  "participant_id","submitted_at","age_group","gender","victim","q3_json",
+  "q4_emotional","q4_safety","q4_trust","q4_confidence","q4_mean",
+  "q5_json","q5_reported_police","q5_barrier",
+  "s1_resp","s1_conf","s1_correct","s2_resp","s2_conf","s2_correct",
+  "s3_resp","s3_conf","s3_correct","s4_resp","s4_conf","s4_correct",
+  "detection_score","unsure_count","mean_confidence",
+  "q8_trust","q9_verify","q10_reason","q11_outside_help","duration_sec","flags","device_mobile"
+];
+
+function downloadBlob(content, mime, filename){
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 250);
+}
+
+function exportCSV(){
+  const rows = STATE.filtered;
+  const lines = [EXPORT_COLS.join(",")];
+  for (const r of rows) {
+    lines.push(EXPORT_COLS.map(c => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(","));
+  }
+  downloadBlob(lines.join("\r\n"), "text/csv;charset=utf-8", `DIVA_dataset_${new Date().toISOString().slice(0,10)}.csv`);
+  showToast("CSV downloaded (" + rows.length + " rows)");
+}
+
+function exportJSON(){
+  const rows = STATE.filtered;
+  downloadBlob(JSON.stringify({ exportedAt: new Date().toISOString(), count: rows.length, responses: rows }, null, 2), "application/json", `DIVA_dataset_${new Date().toISOString().slice(0,10)}.json`);
+  showToast("JSON downloaded (" + rows.length + " rows)");
+}
+
+function exportExcel(){
+  const rows = STATE.filtered;
+  const header = "<tr>" + EXPORT_COLS.map(c => `<th style="background:#162b4d;color:#fff">${esc(c)}</th>`).join("") + "</tr>";
+  const body = rows.map(r => "<tr>" + EXPORT_COLS.map(c => `<td>${esc(r[c] ?? "")}</td>`).join("") + "</tr>").join("");
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">${header}${body}</table></body></html>`;
+  downloadBlob(html, "application/vnd.ms-excel;charset=utf-8", `DIVA_dataset_${new Date().toISOString().slice(0,10)}.xls`);
+  showToast("Excel (.xls) downloaded (" + rows.length + " rows)");
+}
+
+function exportPDF(){
+  const rows = STATE.filtered;
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    window.print();
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+  const dateStr = new Date().toISOString().slice(0,10);
+
+  doc.setFillColor(22, 43, 77);
+  doc.rect(0, 0, doc.internal.pageSize.getWidth(), 62, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(17);
+  doc.text("DIVA Research Study — Cyberpsychology Data Report", 32, 30);
+  doc.setFontSize(10);
+  doc.text(`Generated: ${dateStr}   |   Records: ${rows.length}   |   Valid: ${rows.filter(r=>!r.flags).length}`, 32, 48);
+
+  const g1 = rows.filter(r => r.age_group === "18-24");
+  const g2 = rows.filter(r => r.age_group === "25-34");
+  doc.autoTable({
+    startY: 78,
+    head: [["Age Group", "N", "Valid", "Mean Detection (/4)", "Mean Confidence (1-5)", "Mean Trust (Q8)", "Mean Verify (Q9)", "Victim %"]],
+    body: [
+      ["18–24 years", g1.length, g1.filter(r=>!r.flags).length, avg(g1.map(r=>r.detection_score)).toFixed(2), avg(g1.map(r=>r.mean_confidence)).toFixed(2), avg(g1.map(r=>r.q8_trust)).toFixed(2), avg(g1.map(r=>r.q9_verify)).toFixed(2), g1.length ? Math.round(g1.filter(r=>r.victim).length/g1.length*100)+"%" : "0%"],
+      ["25–34 years", g2.length, g2.filter(r=>!r.flags).length, avg(g2.map(r=>r.detection_score)).toFixed(2), avg(g2.map(r=>r.mean_confidence)).toFixed(2), avg(g2.map(r=>r.q8_trust)).toFixed(2), avg(g2.map(r=>r.q9_verify)).toFixed(2), g2.length ? Math.round(g2.filter(r=>r.victim).length/g2.length*100)+"%" : "0%"],
+      ["All Filtered", rows.length, rows.filter(r=>!r.flags).length, avg(rows.map(r=>r.detection_score)).toFixed(2), avg(rows.map(r=>r.mean_confidence)).toFixed(2), avg(rows.map(r=>r.q8_trust)).toFixed(2), avg(rows.map(r=>r.q9_verify)).toFixed(2), rows.length ? Math.round(rows.filter(r=>r.victim).length/rows.length*100)+"%" : "0%"]
+    ],
+    headStyles: { fillColor: [15, 122, 130] },
+    styles: { fontSize: 9 }
+  });
+
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 18,
+    head: [["ID", "Age", "Gender", "Score", "Conf", "Trust", "Verify", "Victim", "Impact", "Sec", "Flags"]],
+    body: rows.map(r => [
+      (r.participant_id || "").slice(0,8), r.age_group, r.gender,
+      `${r.detection_score}/4`, `${r.mean_confidence}`, `${r.q8_trust}`, `${r.q9_verify}`,
+      Number(r.victim)===1 ? "Yes" : "No", r.q4_mean ?? "-", r.duration_sec ?? "-", r.flags || "Valid"
+    ]),
+    headStyles: { fillColor: [22, 43, 77] },
+    styles: { fontSize: 8.5 }
+  });
+
+  doc.save(`DIVA_Report_${dateStr}.pdf`);
+  showToast("PDF report downloaded");
+}
+
+/* Wire events */
+document.getElementById("loginBtn").addEventListener("click", loginLive);
+document.getElementById("pwInput").addEventListener("keydown", e => { if (e.key === "Enter") loginLive(); });
+document.getElementById("refreshBtn").addEventListener("click", loadData);
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  STATE.token = "";
+  document.getElementById("pwInput").value = "";
+  document.getElementById("dashView").classList.add("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+  document.getElementById("refreshBtn").classList.add("hidden");
+  document.getElementById("logoutBtn").classList.add("hidden");
+});
+document.getElementById("fGroup").addEventListener("change", renderDashboard);
+document.getElementById("fQuality").addEventListener("change", renderDashboard);
+document.getElementById("fVictim").addEventListener("change", renderDashboard);
+document.getElementById("saveSettingsBtn").addEventListener("click", saveSettings);
+document.getElementById("expPdf").addEventListener("click", exportPDF);
+document.getElementById("expCsv").addEventListener("click", exportCSV);
+document.getElementById("expXls").addEventListener("click", exportExcel);
+document.getElementById("expJson").addEventListener("click", exportJSON);
+document.getElementById("closeDetailBtn").addEventListener("click", () => document.getElementById("detailModal").classList.remove("open"));
+document.getElementById("cancelDelBtn").addEventListener("click", () => document.getElementById("deleteModal").classList.remove("open"));
+document.getElementById("confirmDelBtn").addEventListener("click", confirmDelete);
+</script>
+</body>
+</html>

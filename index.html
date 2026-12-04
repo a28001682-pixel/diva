@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIVA: Digital Identity Vulnerability and Authenticity</title>
+<style>
+  :root{
+    --navy:#162b4d; --navy-dark:#0e1d36; --teal:#0f7a82; --teal-light:#e6f4f5;
+    --bg:#f3f6fb; --card:#ffffff; --ink:#1b2432; --muted:#5a6577;
+    --soft:#edf2f9; --border:#dce4f0; --star:#f59e0b; --star-empty:#d5dde8;
+    --err:#b91c1c; --ok:#157347;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55;font-size:16.5px}
+  header.top{background:var(--navy);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(14,29,54,.16)}
+  .brand{font-weight:800;letter-spacing:.14em;font-size:19px}
+  #progress{flex:1;height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow:hidden;visibility:hidden}
+  #progress i{display:block;height:100%;width:0;background:#6ee7e7;transition:width .3s ease}
+  main{max-width:740px;margin:0 auto;padding:24px 16px 56px}
+  .card{background:var(--card);border-radius:16px;padding:28px 24px;box-shadow:0 2px 10px rgba(20,35,65,.06);border:1px solid var(--border)}
+  h1{font-size:25px;line-height:1.25;color:var(--navy);margin:0 0 10px}
+  h2{font-size:18.5px;color:var(--navy);margin:24px 0 6px}
+  p{margin:0 0 12px}
+  .muted{color:var(--muted);font-size:14.5px}
+  .q{margin:0 0 26px}
+  .q .qid{display:inline-block;background:var(--soft);color:var(--navy);font-weight:700;font-size:12.5px;border-radius:6px;padding:2px 8px;margin-right:7px;vertical-align:1px}
+  .q .qtext{font-weight:600;margin-bottom:10px;color:var(--navy-dark)}
+  .opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;margin:0 0 8px;background:#f8fafd;border:2px solid var(--border);border-radius:11px;cursor:pointer;transition:all .15s}
+  .opt:hover{background:var(--soft);border-color:#b8c8df}
+  .opt input{margin-top:3px;width:19px;height:19px;flex:none;accent-color:var(--teal)}
+  .opt:has(input:checked){background:var(--teal-light);border-color:var(--teal)}
+
+  /* Interactive 1-5 Star Parameter Widget */
+  .star-card{background:#f8fafd;border:1.5px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+  .star-card.rated{border-color:var(--teal);background:#f3fbfb}
+  .star-title{font-weight:600;font-size:15.5px;margin-bottom:8px;color:var(--navy-dark)}
+  .star-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
+  .stars{display:inline-flex;gap:6px;align-items:center}
+  .star-btn{background:none;border:0;padding:4px 2px;cursor:pointer;line-height:1;font-size:32px;color:var(--star-empty);transition:transform .12s,color .12s;border-radius:6px}
+  .star-btn:hover{transform:scale(1.14)}
+  .star-btn.active{color:var(--star)}
+  .star-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .star-readout{font-size:14px;font-weight:600;color:var(--navy);background:#fff;border:1px solid var(--border);padding:5px 11px;border-radius:999px;min-width:140px;text-align:center}
+  .star-readout.empty{color:var(--muted);font-weight:500}
+  .star-anchors{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)}
+  .extra-pills{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .pill-btn{background:#fff;border:1.5px solid var(--border);color:var(--muted);font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer;transition:all .15s}
+  .pill-btn:hover{border-color:var(--navy);color:var(--navy)}
+  .pill-btn.selected{background:var(--navy);border-color:var(--navy);color:#fff}
+
+  .btns{display:flex;gap:12px;justify-content:space-between;margin-top:26px;flex-wrap:wrap}
+  button.primary,button.secondary{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 24px;cursor:pointer;transition:opacity .15s}
+  .primary{background:var(--teal);color:#fff}
+  .primary:hover{opacity:.92}
+  .primary:disabled{background:#9db8bb;cursor:not-allowed}
+  .secondary{background:var(--soft);color:var(--navy)}
+  .err{color:var(--err);font-size:14.5px;font-weight:500;margin-top:8px;min-height:1px}
+  .box{background:var(--soft);border-radius:12px;padding:15px 17px;margin:14px 0;border:1px solid var(--border)}
+  .ph{background:#fff3cd;padding:0 5px;border-radius:4px}
+  .stim{background:#0e1522;border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:240px;margin-bottom:20px;overflow:hidden;border:1px solid var(--border)}
+  .stim img{max-width:100%;max-height:62vh;display:block;user-select:none}
+  .small{font-size:14px}
+  .score{font-size:40px;font-weight:800;color:var(--navy);line-height:1.1}
+  .good{color:var(--ok);font-weight:700}
+  .bad{color:var(--err);font-weight:700}
+  .hidden{display:none}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 32px}
+  @media (max-width:540px){
+    body{font-size:15.5px}
+    .card{padding:20px 15px}
+    h1{font-size:22px}
+    .star-btn{font-size:29px}
+    .btns button{width:100%}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">DIVA</div>
+  <div id="progress"><i></i></div>
+</header>
+<main id="app"></main>
+<footer>DIVA research study. Participation is voluntary and anonymous.</footer>
+
+<script>
+/* ============================ CONFIGURATION ============================
+   Edit this block before launching data collection.
+   When hosted on Cloudflare Pages with _worker.js in the same repo, leave
+   API_BASE empty ("") and it automatically uses /api/status and /api/submit.
+   If you host _worker.js on a separate workers.dev domain, paste that URL here
+   (for example: "https://diva-api.yourname.workers.dev"). */
+const CONFIG = {
+  API_BASE: "",
+  STUDY_VERSION: "v2.0",
+  ESTIMATED_TIME: "8 to 12 minutes",
+  RESEARCHER:  "[Researcher name and email]",
+  SUPERVISOR:  "[Supervisor name and email]",
+  INSTITUTION: "[Institution name]",
+  ETHICS:      "[Ethics approval reference, or 'Not applicable']",
+  RETENTION:   "[retention period, for example 3 years]",
+  // Neutral filenames in the same root folder. NEVER put the ground truth in the filename or id.
+  STIMULI: [
+    { id: "S1", type: "image", src: "s1.jpg" },
+    { id: "S2", type: "image", src: "s2.jpg" },
+    { id: "S3", type: "image", src: "s3.jpg" },
+    { id: "S4", type: "image", src: "s4.jpg" }
+  ]
+};
+/* ======================================================================= */
+
+const C = {
+  title: "DIVA: Digital Identity Vulnerability and Authenticity",
+  subtitle: "A website-based cyberpsychology study of cybercrime victimisation, psychological impact, reporting behaviour and human perception of AI-generated and manipulated digital content",
+  consent: [
+    { h: "What is this study about?", p: ["This study looks at how adults experience online crime and deception, what they do afterwards, and how well people can tell genuine digital content from AI-generated or edited content. It is a research project and not a test of your intelligence or ability."] },
+    { h: "Who can take part?", p: ["Adults aged 18 to 34 years. If you are younger than 18 or older than 34, you are not eligible for this study. Thank you for your interest."] },
+    { h: "What will you be asked to do?", p: ["You will answer questions about yourself (age group and gender), about any experiences of online crime or deception, and rate your trust, confidence, and checking habits on a 1 to 5 star scale. You will also look at four images one at a time and decide whether each is genuine, AI-generated or edited. The whole study takes about 8 to 12 minutes."] },
+    { h: "Sensitive topics", p: ["Some questions ask about experiences such as online fraud, harassment or identity misuse. These can be upsetting for some people. You may choose \"Prefer not to answer\" on sensitive questions, and you may stop at any time by closing this page."] },
+    { h: "Your participation is voluntary", p: ["You do not have to take part. You can skip sensitive questions and you can leave at any time before you press Submit on the final page. Nothing is saved until you submit, so if you close the page before submitting, none of your answers are kept. After you submit, your answers cannot be withdrawn because they are anonymous and cannot be linked back to you."] },
+    { h: "Privacy and data handling", p: ["This study does not ask for your name, email address, phone number or any other detail that identifies you, and it does not record your IP address. Each response is stored under a random code in a restricted research database that only the research team can access, and results will be reported only as grouped statistics. Data will be kept for {RETENTION} and then deleted."] },
+    { h: "Benefits and risks", p: ["There is no payment for taking part. The benefit is helping to build knowledge that can improve awareness and support around online crime. The main risk is mild discomfort from thinking about unpleasant online experiences. Support information is provided at the end of the study."] },
+    { h: "Who to contact", p: ["Researcher: {RESEARCHER}", "Supervisor: {SUPERVISOR}", "Institution: {INSTITUTION}", "Ethics approval reference: {ETHICS}"] }
+  ],
+  consentCheckboxes: [
+    "I am aged 18 to 34 years.",
+    "I have read and understood the information above, and I agree to take part voluntarily."
+  ],
+  q1: { id: "Q1", text: "Select your age group.", options: [["18-24","18 to 24 years"],["25-34","25 to 34 years"],["u18","Under 18 years"],["o34","35 years or older"]] },
+  q2: { id: "Q2", text: "What is your gender?", options: [["female","Female"],["male","Male"],["nonbinary","Non-binary or another gender identity"],["pnts","Prefer not to say"]] },
+  q3: {
+    id: "Q3",
+    text: "Have you ever experienced any form of cybercrime or online deception? Select all that apply.",
+    options: [
+      ["phishing","Phishing, or fraudulent links or messages"],
+      ["finfraud","Online financial fraud or payment scam"],
+      ["fakeprofile","Fake social media profile or impersonation"],
+      ["stalking","Cyberstalking or online harassment"],
+      ["idtheft","Identity theft or misuse of personal information"],
+      ["deepfake","AI-generated impersonation or deepfake"],
+      ["otherfraud","Other online fraud"]
+    ],
+    exclusive: [["never","No, I have never experienced cybercrime"],["pnd","Prefer not to disclose"]]
+  },
+  q4: {
+    id: "Q4",
+    text: "Thinking about your experience(s) of cybercrime, rate from 1 to 5 stars how much it affected each of the following:",
+    items: [
+      ["emotional","Your emotional well-being"],
+      ["safety","Your sense of safety"],
+      ["trust","Your trust in other people"],
+      ["confidence","Your confidence in online activities"]
+    ],
+    labels: { 1:"Not at all", 2:"Slightly", 3:"Moderately", 4:"Significantly", 5:"Extremely" },
+    extra: [["na","Not applicable"],["pna","Prefer not to answer"]]
+  },
+  q5: {
+    id: "Q5",
+    text: "What did you do afterwards? Select all that apply.",
+    options: [
+      ["police","Reported to police or cybercrime authorities"],
+      ["platform","Reported to the platform or service provider"],
+      ["bank","Contacted bank or payment provider"],
+      ["family","Informed family or friends"],
+      ["blocked","Blocked the offender or account"],
+      ["evidence","Preserved evidence but did not report"]
+    ],
+    exclusive: [["noaction","Took no action"],["pnd","Prefer not to disclose"]],
+    barrierText: "What was the main reason you did not report it to the police or cybercrime authorities?",
+    barrier: [
+      ["notknow","Did not know where to report"],
+      ["notserious","Did not consider it serious"],
+      ["shame","Embarrassment or shame"],
+      ["fear","Fear of consequences"],
+      ["noaction","Believed no action would be taken"],
+      ["small","Loss was small"],
+      ["evidence","Insufficient evidence"],
+      ["other","Other"],
+      ["pna","Prefer not to answer"]
+    ]
+  },
+  q6: {
+    id: "Q6",
+    text: "Is this image authentic, AI-generated or manipulated?",
+    options: [
+      ["authentic","Authentic (genuine, not altered)"],
+      ["ai","AI-generated"],
+      ["manipulated","Manipulated or edited"],
+      ["unsure","Unsure"]
+    ]
+  },
+  q7: {
+    id: "Q7",
+    text: "How confident are you in your answer? (Rate 1 to 5 stars)",
+    labels: { 1:"Not confident at all", 2:"Slightly confident", 3:"Moderately confident", 4:"Very confident", 5:"Extremely confident" }
+  },
+  q8: {
+    id: "Q8",
+    text: "How much do you generally trust digital images, videos or audio recordings shared on social media or messaging platforms? (Rate 1 to 5 stars)",
+    labels: { 1:"Do not trust at all", 2:"Trust very little", 3:"Neutral", 4:"Trust somewhat", 5:"Trust completely" }
+  },
+  q9: {
+    id: "Q9",
+    text: "When you come across suspicious digital content, how often do you check whether it is authentic before believing or sharing it? (Rate 1 to 5 stars)",
+    labels: { 1:"Never", 2:"Rarely", 3:"Sometimes", 4:"Often", 5:"Always" }
+  },
+  q10: {
+    id: "Q10",
+    text: "What is your main reason for trusting or doubting digital content?",
+    options: [
+      ["source","Credibility of the source"],
+      ["quality","Visual quality or realism"],
+      ["familiar","Familiarity with the person shown"],
+      ["social","Likes, shares or comments (social proof)"],
+      ["verify","Verification from another source"],
+      ["inconsistent","Noticing suspicious inconsistencies"],
+      ["aiknow","Knowledge of AI manipulation"],
+      ["intuition","Intuition or personal judgement"],
+      ["other","Other"]
+    ]
+  },
+  q11: {
+    id: "Q11",
+    text: "During the four-item task, did you use any outside help, such as a search engine, reverse image search or another app, to decide your answers? (This is a data-quality check. There is no penalty for answering honestly.)",
+    options: [["no","No, I used only my own judgement"],["yes","Yes, I used outside help"]]
+  },
+  mediaIntro: [
+    "You will now see four images, one at a time.",
+    "Some are genuine, some are AI-generated and some have been digitally manipulated. For each image, choose the option you think is correct and rate your confidence from 1 to 5 stars.",
+    "Please use only your own judgement. Do not search the internet or use other tools. There is no feedback until the end of the study, and you cannot go back to an earlier item."
+  ],
+  debrief: {
+    thanks: "Thank you for taking part in DIVA.",
+    explain: "The four images you saw were research materials prepared for this study, including genuine, AI-generated, and manipulated content. The answers are shown below. It is common for people to find this task hard, and your score says nothing about your intelligence or your online safety habits.",
+    support: "If any question reminded you of an unpleasant experience, support is available. If you are in India you can report cybercrime on the National Cybercrime Reporting Portal or call the national helpline. For emotional support you can contact a mental-health helpline."
+  },
+  resources: [
+    { name: "National Cybercrime Reporting Portal (India)", detail: "cybercrime.gov.in", url: "https://cybercrime.gov.in" },
+    { name: "Cybercrime helpline (India)", detail: "Call 1930" },
+    { name: "Tele-MANAS mental-health helpline (India)", detail: "Call 14416" }
+  ],
+  exitUnder: "Thank you for your interest. This study is only for adults aged 18 to 34 years, so you are not eligible to take part. No answers have been saved.",
+  exitFull: "Thank you for your interest. The target number of responses for your age group has been reached, so we are no longer accepting new participants in this group. No answers have been saved."
+};
+
+const TRUTH_LABEL = { authentic: "Authentic", ai: "AI-generated", manipulated: "Manipulated or edited", unsure: "Unsure" };
+
+const $app = document.getElementById("app");
+const $prog = document.getElementById("progress");
+
+function apiUrl(path) {
+  return (CONFIG.API_BASE ? CONFIG.API_BASE.replace(/\/$/, "") : "") + path;
+}
+
+const S = {
+  id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
+  startedAt: new Date().toISOString(),
+  step: "home", trial: 0,
+  ageGroup: null, gender: null,
+  q3: [], q4: {}, q5: [], q5barrier: null,
+  trials: [], order: null,
+  q8: null, q9: null, q10: null, q11: null,
+  pageMs: {}, enteredAt: Date.now(), result: null
+};
+S.order = shuffle(CONFIG.STIMULI.map(s => s.id));
+
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function stim(id){ return CONFIG.STIMULI.find(s=>s.id===id); }
+function fill(t){ return t.replace("{RETENTION}",hl(CONFIG.RETENTION)).replace("{RESEARCHER}",hl(CONFIG.RESEARCHER)).replace("{SUPERVISOR}",hl(CONFIG.SUPERVISOR)).replace("{INSTITUTION}",hl(CONFIG.INSTITUTION)).replace("{ETHICS}",hl(CONFIG.ETHICS)); }
+function hl(v){ return v.startsWith("[") ? '<span class="ph">'+v+'</span>' : v; }
+function isMobile(){ return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth < 700; }
+
+function radioGroup(name, opts, sel){ return opts.map(([v,l])=>`<label class="opt"><input type="radio" name="${name}" value="${v}" ${sel===v?"checked":""}><span>${l}</span></label>`).join(""); }
+function checkGroup(name, opts, sel){ return opts.map(([v,l])=>`<label class="opt"><input type="checkbox" name="${name}" value="${v}" ${sel.includes(v)?"checked":""}><span>${l}</span></label>`).join(""); }
+function val(name){ const e=document.querySelector(`input[name="${name}"]:checked`); return e?e.value:null; }
+function vals(name){ return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(e=>e.value); }
+function qhead(q){ return `<div class="qtext"><span class="qid">${q.id}</span>${q.text}</div>`; }
+function setErr(m){ const e=document.getElementById("err"); if(e) e.textContent=m||""; }
+function setProgress(p){ if(p==null){$prog.style.visibility="hidden";return;} $prog.style.visibility="visible"; $prog.firstElementChild.style.width=p+"%"; }
+
+/* ---------------- Interactive 1-5 Star Parameter Component ---------------- */
+function starWidgetHTML(key, title, labels, currentVal, extras){
+  const num = Number(currentVal);
+  const isNum = Number.isFinite(num) && num >= 1 && num <= 5;
+  const isExtra = extras && extras.some(([v]) => v === currentVal);
+  const readoutText = isNum
+    ? `${num} / 5 &middot; ${labels[num]}`
+    : isExtra
+      ? extras.find(([v]) => v === currentVal)[1]
+      : "Tap 1 to 5 stars";
+  return `<div class="star-card ${isNum || isExtra ? "rated" : ""}" data-star-group="${key}">
+    ${title ? `<div class="star-title">${title}</div>` : ""}
+    <div class="star-row">
+      <div class="stars" role="radiogroup" aria-label="${title || key}">
+        ${[1,2,3,4,5].map(n=>`<button type="button" class="star-btn ${isNum && n<=num ? "active" : ""}" data-star-val="${n}" aria-label="${n} out of 5 stars: ${labels[n]}" aria-checked="${num===n}" role="radio">&#9733;</button>`).join("")}
+      </div>
+      <div class="star-readout ${isNum || isExtra ? "" : "empty"}">${readoutText}</div>
+    </div>
+    <div class="star-anchors"><span>1 &#9733; ${labels[1]}</span><span>5 &#9733; ${labels[5]}</span></div>
+    ${extras ? `<div class="extra-pills">${extras.map(([v,l])=>`<button type="button" class="pill-btn ${currentVal===v ? "selected" : ""}" data-extra-val="${v}">${l}</button>`).join("")}</div>` : ""}
+    <input type="hidden" name="${key}" value="${currentVal ?? ""}">
+  </div>`;
+}
+
+function wireStarWidgets(container, labelsByGroup, onSelect){
+  container.querySelectorAll(".star-card").forEach(card => {
+    const group = card.dataset.starGroup;
+    const labels = labelsByGroup[group];
+    const hidden = card.querySelector(`input[name="${group}"]`);
+    const readout = card.querySelector(".star-readout");
+    const starBtns = [...card.querySelectorAll(".star-btn")];
+    const pillBtns = [...card.querySelectorAll(".pill-btn")];
+
+    function setStar(n){
+      hidden.value = String(n);
+      card.classList.add("rated");
+      starBtns.forEach(b => {
+        const v = Number(b.dataset.starVal);
+        b.classList.toggle("active", v <= n);
+        b.setAttribute("aria-checked", v === n ? "true" : "false");
+      });
+      pillBtns.forEach(p => p.classList.remove("selected"));
+      readout.classList.remove("empty");
+      readout.innerHTML = `${n} / 5 &middot; ${labels[n]}`;
+      if (onSelect) onSelect(group, String(n));
+    }
+
+    function setExtra(code, text){
+      hidden.value = code;
+      card.classList.add("rated");
+      starBtns.forEach(b => { b.classList.remove("active"); b.setAttribute("aria-checked","false"); });
+      pillBtns.forEach(p => p.classList.toggle("selected", p.dataset.extraVal === code));
+      readout.classList.remove("empty");
+      readout.textContent = text;
+      if (onSelect) onSelect(group, code);
+    }
+
+    starBtns.forEach(btn => btn.addEventListener("click", () => setStar(Number(btn.dataset.starVal))));
+    pillBtns.forEach(btn => btn.addEventListener("click", () => setExtra(btn.dataset.extraVal, btn.textContent)));
+  });
+}
+
+function wireExclusive(name, exclusiveValues, onChange){
+  const boxes=[...document.querySelectorAll(`input[name="${name}"]`)];
+  boxes.forEach(b=>b.addEventListener("change",()=>{
+    if(b.checked){
+      if(exclusiveValues.includes(b.value)) boxes.forEach(o=>{ if(o!==b) o.checked=false; });
+      else boxes.forEach(o=>{ if(exclusiveValues.includes(o.value)) o.checked=false; });
+    }
+    if(onChange) onChange();
+  }));
+}
+
+function leave(key){ S.pageMs[key]=(S.pageMs[key]||0)+(Date.now()-S.enteredAt); }
+function go(step){ S.step=step; S.enteredAt=Date.now(); window.scrollTo(0,0); render(); }
+function render(){ SCREENS[S.step](); }
+
+const SCREENS = {
+  home(){
+    setProgress(null);
+    const done = (()=>{ try{ return localStorage.getItem("diva_done")==="1"; }catch(e){ return false; } })();
+    $app.innerHTML = `<div class="card">
+      <h1>${C.title}</h1>
+      <p class="muted">${C.subtitle}</p>
+      <div class="box">
+        <p><strong>Who can take part:</strong> adults aged 18 to 34 years (Group 1: 18–24; Group 2: 25–34).</p>
+        <p><strong>Time needed:</strong> about ${CONFIG.ESTIMATED_TIME}.</p>
+        <p style="margin:0"><strong>Participation is voluntary and anonymous.</strong> You can leave at any time before you submit.</p>
+      </div>
+      <p>This study asks about online crime and deception, uses 1 to 5 star numerical ratings for psychological impact, confidence, and trust, and asks you to classify four digital images as genuine, AI-generated, or edited.</p>
+      ${done?'<p class="err">It looks like this device has already been used to take part. Each person can take part once.</p>':""}
+      <div class="btns"><span></span><button class="primary" id="go" ${done?"disabled":""}>Participate</button></div>
+    </div>`;
+    document.getElementById("go").onclick=()=>{ leave("home"); go("consent"); };
+  },
+
+  consent(){
+    setProgress(8);
+    $app.innerHTML = `<div class="card"><h1>Participant information and consent</h1>
+      ${C.consent.map(s=>`<h2>${s.h}</h2>${s.p.map(p=>`<p>${fill(p)}</p>`).join("")}`).join("")}
+      <h2>Consent</h2>
+      ${C.consentCheckboxes.map((t,i)=>`<label class="opt"><input type="checkbox" name="consent" value="${i}"><span>${t}</span></label>`).join("")}
+      <div class="err" id="err"></div>
+      <div class="btns"><button class="secondary" id="back">Back</button><button class="primary" id="next">Continue</button></div></div>`;
+    document.getElementById("back").onclick=()=>{ leave("consent"); go("home"); };
+    document.getElementById("next").onclick=()=>{
+      if(vals("consent").length<C.consentCheckboxes.length){ setErr("Please tick both boxes to continue."); return; }
+      leave("consent"); go("demo");
+    };
+  },
+
+  demo(){
+    setProgress(18);
+    $app.innerHTML = `<div class="card"><h1>About you</h1>
+      <div class="q">${qhead(C.q1)}${radioGroup("q1",C.q1.options,S.ageGroup)}</div>
+      <div class="q">${qhead(C.q2)}${radioGroup("q2",C.q2.options,S.gender)}</div>
+      <div class="err" id="err"></div>
+      <div class="btns"><button class="secondary" id="back">Back</button><button class="primary" id="next">Continue</button></div></div>`;
+    document.getElementById("back").onclick=()=>{ leave("demo"); go("consent"); };
+    document.getElementById("next").onclick=async()=>{
+      const a=val("q1"), g=val("q2");
+      if(!a||!g){ setErr("Please answer both questions."); return; }
+      S.ageGroup=a; S.gender=g;
+      if(a==="u18"||a==="o34"){ leave("demo"); go("exitUnder"); return; }
+      const btn=document.getElementById("next"); btn.disabled=true; btn.textContent="Checking quota...";
+      const full = await groupIsFull(a);
+      btn.disabled=false; btn.textContent="Continue";
+      leave("demo");
+      go(full ? "exitFull" : "cyber");
+    };
+  },
+
+  exitUnder(){ setProgress(null); $app.innerHTML=`<div class="card"><h1>Thank you</h1><p>${C.exitUnder}</p></div>`; },
+  exitFull(){ setProgress(null); $app.innerHTML=`<div class="card"><h1>Thank you</h1><p>${C.exitFull}</p></div>`; },
+
+  cyber(){
+    setProgress(32);
+    const isVictim = ()=> vals("q3").some(v=>C.q3.options.some(o=>o[0]===v));
+    const q4LabelsMap = {};
+    C.q4.items.forEach(([k]) => { q4LabelsMap["q4_" + k] = C.q4.labels; });
+
+    $app.innerHTML = `<div class="card"><h1>Online experiences</h1>
+      <p class="muted">These questions may bring back unpleasant memories. You can choose "Prefer not to disclose" or "Prefer not to answer" at any time.</p>
+      <div class="q">${qhead(C.q3)}${checkGroup("q3",C.q3.options.concat(C.q3.exclusive),S.q3)}</div>
+      <div id="victimBlock" class="hidden">
+        <div class="q">
+          ${qhead(C.q4)}
+          ${C.q4.items.map(([k,l])=>starWidgetHTML("q4_"+k, l, C.q4.labels, S.q4[k], C.q4.extra)).join("")}
+        </div>
+        <div class="q">${qhead(C.q5)}${checkGroup("q5",C.q5.options.concat(C.q5.exclusive),S.q5)}</div>
+        <div class="q hidden" id="barrierBlock"><div class="qtext">${C.q5.barrierText}</div>${radioGroup("q5b",C.q5.barrier,S.q5barrier)}</div>
+      </div>
+      <div class="err" id="err"></div>
+      <div class="btns"><button class="secondary" id="back">Back</button><button class="primary" id="next">Continue</button></div></div>`;
+
+    wireStarWidgets($app, q4LabelsMap, (group, v) => {
+      S.q4[group.replace("q4_", "")] = v;
+    });
+
+    const sync=()=>{
+      const v=isVictim();
+      document.getElementById("victimBlock").classList.toggle("hidden",!v);
+      const q5=vals("q5");
+      const reportedPolice=q5.includes("police");
+      document.getElementById("barrierBlock").classList.toggle("hidden", !(v && q5.length>0 && !reportedPolice && !q5.includes("pnd")));
+    };
+    wireExclusive("q3",C.q3.exclusive.map(o=>o[0]),sync);
+    wireExclusive("q5",C.q5.exclusive.map(o=>o[0]),sync);
+    sync();
+
+    document.getElementById("back").onclick=()=>{ leave("cyber"); go("demo"); };
+    document.getElementById("next").onclick=()=>{
+      const q3=vals("q3");
+      if(!q3.length){ setErr("Please answer Q3 first."); return; }
+      const victim=isVictim();
+      let q4={}, q5=[], b=null;
+      if(victim){
+        for(const [k] of C.q4.items){
+          const inp=document.querySelector(`input[name="q4_${k}"]`);
+          const v=inp ? inp.value : "";
+          if(!v){ setErr("Please rate all four impact items in Q4 (1–5 stars, or N/A / Prefer not to answer)."); return; }
+          q4[k]=v;
+        }
+        q5=vals("q5"); if(!q5.length){ setErr("Please select at least one option in Q5."); return; }
+        const needB = !q5.includes("police") && !q5.includes("pnd");
+        if(needB){ b=val("q5b"); if(!b){ setErr("Please choose the main reason for not reporting."); return; } }
+      }
+      S.q3=q3; S.q4=q4; S.q5=q5; S.q5barrier=b;
+      leave("cyber"); go("mediaIntro");
+    };
+  },
+
+  mediaIntro(){
+    setProgress(45);
+    $app.innerHTML=`<div class="card"><h1>The four-item image task</h1>${C.mediaIntro.map(t=>`<p>${t}</p>`).join("")}
+      <div class="btns"><span></span><button class="primary" id="next">Start Task</button></div></div>`;
+    document.getElementById("next").onclick=()=>{ leave("mediaIntro"); S.trial=0; go("trial"); };
+  },
+
+  trial(){
+    const n=S.trial, total=S.order.length, st=stim(S.order[n]);
+    setProgress(50 + (n/total)*30);
+    $app.innerHTML=`<div class="card"><p class="muted">Image ${n+1} of ${total}</p>
+      <div class="stim" id="stim"><img src="${st.src}" alt="Study image ${n+1} of ${total}" draggable="false"></div>
+      <div class="q">${qhead(C.q6)}${radioGroup("q6",C.q6.options,null)}</div>
+      <div class="q hidden" id="confBlock">
+        ${qhead(C.q7)}
+        ${starWidgetHTML("q7", "", C.q7.labels, null, null)}
+      </div>
+      <div class="err" id="err"></div>
+      <div class="btns"><span></span><button class="primary" id="next">${n+1<total?"Next image":"Continue"}</button></div></div>`;
+
+    const img = document.querySelector("#stim img");
+    if (img) img.addEventListener("error", () => { document.getElementById("stim").innerHTML = missingImgSVG(n+1); });
+    wireStarWidgets($app, { q7: C.q7.labels });
+    document.querySelectorAll('input[name="q6"]').forEach(r => r.addEventListener("change", () => {
+      document.getElementById("confBlock").classList.remove("hidden");
+    }));
+
+    document.getElementById("next").onclick=()=>{
+      const r=val("q6");
+      const cInp=document.querySelector('input[name="q7"]');
+      const c=cInp ? cInp.value : "";
+      if(!r){ setErr("Please choose whether this image is authentic, AI-generated, manipulated, or unsure."); return; }
+      if(!c){ setErr("Please rate your confidence from 1 to 5 stars."); return; }
+      leave("trial"+(n+1));
+      S.trials.push({ stimId: st.id, position: n+1, response: r, confidence: Number(c), ms: S.pageMs["trial"+(n+1)] });
+      if(n+1<total){ S.trial=n+1; go("trial"); } else go("trust");
+    };
+  },
+
+  trust(){
+    setProgress(86);
+    $app.innerHTML=`<div class="card"><h1>Trust and checking content</h1>
+      <div class="q">${qhead(C.q8)}${starWidgetHTML("q8", "", C.q8.labels, S.q8, null)}</div>
+      <div class="q">${qhead(C.q9)}${starWidgetHTML("q9", "", C.q9.labels, S.q9, null)}</div>
+      <div class="q">${qhead(C.q10)}${radioGroup("q10",C.q10.options,S.q10)}</div>
+      <div class="q">${qhead(C.q11)}${radioGroup("q11",C.q11.options,S.q11)}</div>
+      <div class="err" id="err"></div>
+      <div class="btns"><span></span><button class="primary" id="next">Submit Study</button></div></div>`;
+    wireStarWidgets($app, { q8: C.q8.labels, q9: C.q9.labels });
+    document.getElementById("next").onclick=()=>{
+      const a=document.querySelector('input[name="q8"]').value;
+      const b=document.querySelector('input[name="q9"]').value;
+      const c=val("q10"), d=val("q11");
+      if(!a||!b||!c||!d){ setErr("Please answer all four questions (including the 1–5 star ratings)."); return; }
+      S.q8=Number(a); S.q9=Number(b); S.q10=c; S.q11=d;
+      leave("trust"); submit();
+    };
+  },
+
+  sending(){ setProgress(95); $app.innerHTML=`<div class="card"><h1>Submitting...</h1><p>Please wait and do not close this page.</p></div>`; },
+
+  error(){
+    $app.innerHTML=`<div class="card"><h1>Something went wrong</h1><p>Your answers could not be sent to the server. Please check your internet connection and try again. Your answers are still kept on this page.</p>
+      <div class="btns"><span></span><button class="primary" id="retry">Try again</button></div></div>`;
+    document.getElementById("retry").onclick=submit;
+  },
+
+  debrief(){
+    setProgress(100);
+    const r=S.result;
+    const rows=r.items.map((it,i)=>`<div class="box"><p style="margin:0 0 4px"><strong>Image ${i+1}</strong> &nbsp;<span class="${it.correct?"good":"bad"}">${it.correct?"Correct":"Not correct"}</span></p><p class="small" style="margin:0 0 4px">Your answer: ${TRUTH_LABEL[it.yours]||it.yours}<br>Truth: <strong>${TRUTH_LABEL[it.truth]||it.truth}</strong></p>${it.why?`<p class="small muted" style="margin:0">${it.why}</p>`:""}</div>`).join("");
+    $app.innerHTML=`<div class="card"><h1>${C.debrief.thanks}</h1>
+      <p>${C.debrief.explain}</p>
+      <div class="box"><div class="score">${r.score} / ${r.items.length}</div><div class="muted">items correctly classified</div></div>
+      ${rows}
+      <h2>Support and reporting</h2><p>${C.debrief.support}</p>
+      <ul>${C.resources.map(x=>`<li><strong>${x.name}:</strong> ${x.url?`<a href="${x.url}" target="_blank" rel="noopener">${x.detail}</a>`:x.detail}</li>`).join("")}</ul>
+      <p class="muted small">Please do not share the answers with others who may take part, as this would affect the study. You can now close this page.</p></div>`;
+  }
+};
+
+function missingImgSVG(n){
+  return `<svg viewBox="0 0 640 480" width="100%" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="480" fill="#1b263b"/><text x="320" y="235" fill="#fff" font-size="24" text-anchor="middle" font-family="sans-serif">Image ${n} failed to load</text></svg>`;
+}
+
+async function groupIsFull(group){
+  try {
+    const res = await fetch(apiUrl("/api/status"), { method: "GET" });
+    if (!res.ok) return false;
+    const j = await res.json();
+    return !!(j && j.full && j.full[group]);
+  } catch (e) {
+    return false;
+  }
+}
+
+function buildPayload(){
+  return {
+    participantId: S.id, studyVersion: CONFIG.STUDY_VERSION,
+    startedAt: S.startedAt, submittedAt: new Date().toISOString(),
+    ageGroup: S.ageGroup, gender: S.gender,
+    q3: S.q3, q4: S.q4, q5: S.q5, q5barrier: S.q5barrier,
+    trials: S.trials, order: S.order,
+    q8: S.q8, q9: S.q9, q10: S.q10, q11: S.q11,
+    pageMs: S.pageMs,
+    device: { mobile: isMobile(), w: window.innerWidth, h: window.innerHeight }
+  };
+}
+
+async function submit(){
+  go("sending");
+  const payload = buildPayload();
+  try {
+    const res = await fetch(apiUrl("/api/submit"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    if (!result.ok) {
+      if (result.error === "group_full") { go("exitFull"); return; }
+      throw new Error(result.error || "server");
+    }
+    try { localStorage.setItem("diva_done", "1"); } catch (e) {}
+    S.result = result;
+    go("debrief");
+  } catch (e) {
+    console.error(e);
+    go("error");
+  }
+}
+
+render();
+</script>
+</body>
+</html>
