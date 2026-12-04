@@ -3,72 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DIVA Admin Panel — Research Dashboard & Data Export</title>
+<title>DIVA Admin Panel — Research Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
   :root{
-    --navy:#162b4d; --navy-dark:#0e1d36; --teal:#0f7a82; --teal-soft:#e6f4f5;
-    --bg:#f2f5fa; --card:#ffffff; --ink:#1b2432; --muted:#5a6577;
-    --border:#dce4f0; --amber:#d97706; --err:#b91c1c; --ok:#157347;
+    --navy:#132544; --teal:#0e7c86; --teal-bg:#e7f5f6;
+    --bg:#f4f7fb; --card:#ffffff; --ink:#1c2536; --muted:#616d82;
+    --border:#e2e8f2; --err:#b91c1c; --ok:#157347; --star:#f59e0b;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.5}
-  header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:20}
+  header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(10,20,40,.14)}
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.08em}
-  .badge{background:rgba(255,255,255,.16);font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;letter-spacing:0}
+  .badge{background:rgba(255,255,255,.16);font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;letter-spacing:.03em}
   .top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .top-link{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:6px 12px;border:1px solid rgba(255,255,255,.3);border-radius:8px}
+  .top-link{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:7px 13px;border:1px solid rgba(255,255,255,.28);border-radius:9px}
   .top-link:hover{background:rgba(255,255,255,.12)}
-  main{max-width:1180px;margin:0 auto;padding:22px 16px 56px}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:0 2px 8px rgba(15,30,60,.05);margin-bottom:18px}
-  .login-wrap{max-width:420px;margin:56px auto}
-  h1{margin:0 0 8px;color:var(--navy);font-size:22px}
-  h2{margin:0 0 12px;color:var(--navy);font-size:17px}
+  main{max-width:1200px;margin:0 auto;padding:24px 16px 60px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 2px 8px rgba(15,30,60,.04);margin-bottom:20px}
+  .login-wrap{max-width:410px;margin:64px auto;text-align:left}
+  h1{margin:0 0 8px;color:var(--navy);font-size:23px}
+  h2{margin:0 0 14px;color:var(--navy);font-size:17.5px}
+  h3{margin:16px 0 8px;color:var(--navy);font-size:15px}
   .muted{color:var(--muted);font-size:13.5px}
   label.lbl{display:block;font-weight:600;font-size:13.5px;margin:14px 0 6px;color:var(--navy)}
-  input[type="password"],input[type="text"],input[type="number"],select{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:9px;font:inherit;background:#fff}
+  input[type="password"],input[type="text"],select{width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:10px;font:inherit;background:#fff}
   input:focus,select:focus{outline:none;border-color:var(--teal)}
-  button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:9px 16px;cursor:pointer;transition:opacity .15s}
-  button:hover{opacity:.9}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;transition:opacity .15s,transform .1s}
+  button:hover{opacity:.92}
   .btn-primary{background:var(--teal);color:#fff}
   .btn-navy{background:var(--navy);color:#fff}
-  .btn-soft{background:#edf2f9;color:var(--navy)}
+  .btn-soft{background:#eef3fa;color:var(--navy)}
   .btn-danger{background:#fee2e2;color:var(--err)}
-  .btn-sm{padding:5px 10px;font-size:12.5px}
+  .btn-sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
   .err{color:var(--err);font-size:13.5px;margin-top:8px;min-height:18px}
-  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:18px}
-  .kpi{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:16px}
-  .kpi .k-lbl{font-size:12.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
-  .kpi .k-val{font-size:28px;font-weight:800;color:var(--navy);margin-top:4px;line-height:1.15}
-  .kpi .k-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
-  .quota-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-  .bar-bg{height:12px;background:#e6edf7;border-radius:999px;overflow:hidden;margin:8px 0 4px}
-  .bar-fill{height:100%;background:var(--teal);border-radius:999px;transition:width .3s}
-  .charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-bottom:18px}
-  .chart-box{position:relative;height:250px}
-  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .nav-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+  .nav-tab{background:#fff;border:1.5px solid var(--border);color:var(--muted);padding:9px 18px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer}
+  .nav-tab.active{background:var(--navy);border-color:var(--navy);color:#fff}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:20px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 16px}
+  .kpi .k-lbl{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .kpi .k-val{font-size:28px;font-weight:800;color:var(--navy);margin-top:6px;line-height:1.1}
+  .kpi .k-sub{font-size:12.5px;color:var(--muted);margin-top:5px}
+  .split-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .split-card{background:#f8fafd;border:1px solid var(--border);border-radius:12px;padding:15px}
+  .bar-bg{height:10px;background:#e2eaf4;border-radius:999px;overflow:hidden;margin:8px 0 6px}
+  .bar-fill{height:100%;background:var(--teal);border-radius:999px}
+  .charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+  .chart-box{position:relative;height:260px}
+  .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
   .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .filters select,.filters input{width:auto;padding:7px 10px;font-size:13.5px}
+  .filters select,.filters input{width:auto;padding:8px 11px;font-size:13.5px}
   .export-btns{display:flex;gap:8px;flex-wrap:wrap}
-  .tbl-wrap{overflow-x:auto}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
   table{width:100%;border-collapse:collapse;font-size:13.5px}
-  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
-  th{background:#f5f8fc;color:var(--navy);font-weight:700;position:sticky;top:0}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{background:#f5f8fc;color:var(--navy);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.02em}
+  tr:last-child td{border-bottom:0}
   tr:hover td{background:#f9fbfe}
-  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+  .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
   .tag-ok{background:#dcfce7;color:var(--ok)}
-  .tag-warn{background:#fef3c7;color:#92400e}
+  .tag-no{background:#f1f5f9;color:var(--muted)}
   .tag-blue{background:#dbeafe;color:#1e40af}
+  .tag-teal{background:var(--teal-bg);color:var(--teal)}
+  .star-val{color:#b45309;font-weight:700}
   .modal-bg{position:fixed;inset:0;background:rgba(14,29,54,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
   .modal-bg.open{display:flex}
-  .modal{background:#fff;border-radius:14px;max-width:680px;width:100%;max-height:85vh;overflow-y:auto;padding:22px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
-  .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
-  .detail-item{background:#f8fafd;border:1px solid var(--border);border-radius:9px;padding:10px}
-  .detail-item b{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase}
-  .toast{position:fixed;bottom:18px;right:18px;background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none;z-index:60}
-  .hidden{display:none}
+  .modal{background:#fff;border-radius:16px;max-width:720px;width:100%;max-height:88vh;overflow-y:auto;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+  .qa-section{background:#f8fafd;border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .qa-section h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--teal)}
+  .qa-row{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:14px}
+  .qa-row:last-child{border-bottom:0}
+  .qa-q{color:var(--muted)}
+  .qa-a{font-weight:600;color:var(--navy);text-align:right}
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none;z-index:60}
+  .hidden{display:none !important}
 </style>
 </head>
 <body>
@@ -84,11 +95,11 @@
 <main>
   <section id="loginView" class="card login-wrap">
     <h1>Researcher Sign In</h1>
-    <p class="muted">Sign in to view study responses, monitor age-group quotas, and export datasets (PDF, CSV, Excel, JSON).</p>
+    <p class="muted">Sign in to review participant answers, view study charts, and download reports in PDF, CSV, Excel, or JSON.</p>
     <label class="lbl" for="pwInput">Admin Password</label>
     <input type="password" id="pwInput" placeholder="Enter your admin password" autocomplete="current-password">
     <div class="err" id="loginErr"></div>
-    <div style="margin-top:12px">
+    <div style="margin-top:14px">
       <button class="btn-primary" id="loginBtn" style="width:100%">Sign In</button>
     </div>
   </section>
@@ -97,60 +108,58 @@
     <div class="card">
       <div class="toolbar" style="margin-bottom:0">
         <div>
-          <h2 style="margin:0">Export Research Data</h2>
-          <div class="muted">Download the currently filtered dataset or full cyberpsychology summary report.</div>
+          <h2 style="margin:0 0 3px">DIVA Research Dashboard</h2>
+          <div class="muted">K.R. Mangalam University &middot; Download your full or filtered dataset anytime.</div>
         </div>
         <div class="export-btns">
-          <button class="btn-navy" id="expPdf">Download PDF Report</button>
+          <button class="btn-navy" id="expPdf">Download PDF</button>
           <button class="btn-primary" id="expCsv">Download CSV</button>
-          <button class="btn-soft" id="expXls">Download Excel (.xls)</button>
+          <button class="btn-soft" id="expXls">Download Excel</button>
           <button class="btn-soft" id="expJson">Download JSON</button>
         </div>
       </div>
     </div>
 
-    <div class="kpi-grid" id="kpiGrid"></div>
-
-    <div class="card">
-      <div class="toolbar">
-        <h2 style="margin:0">Age-Group Quotas &amp; Study Controls</h2>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <label class="muted">Group Cap:</label>
-          <input type="number" id="setCap" value="60" min="1" max="5000" style="width:82px;padding:6px 8px">
-          <label class="muted">Min Sec:</label>
-          <input type="number" id="setMinSec" value="90" min="0" max="3600" style="width:82px;padding:6px 8px">
-          <button class="btn-soft btn-sm" id="saveSettingsBtn">Save Settings</button>
-        </div>
-      </div>
-      <div class="quota-grid" id="quotaGrid"></div>
+    <div class="nav-tabs">
+      <button type="button" class="nav-tab active" data-tab="responses">Recorded Responses (<span id="tabCount">0</span>)</button>
+      <button type="button" class="nav-tab" data-tab="overview">Summary &amp; Charts</button>
     </div>
 
-    <div class="charts-grid">
-      <div class="card"><h2>Age Group Comparison (18–24 vs 25–34)</h2><div class="chart-box"><canvas id="chartGroups"></canvas></div></div>
-      <div class="card"><h2>Item-Level Detection Accuracy (S1–S4)</h2><div class="chart-box"><canvas id="chartItems"></canvas></div></div>
-      <div class="card"><h2>Cybercrime Victimisation Types (Q3)</h2><div class="chart-box"><canvas id="chartCyber"></canvas></div></div>
-    </div>
-
-    <div class="card">
-      <div class="toolbar">
-        <h2 style="margin:0">Participant Responses (<span id="rowCount">0</span>)</h2>
-        <div class="filters">
-          <select id="fGroup"><option value="all">All Age Groups</option><option value="18-24">18–24 years</option><option value="25-34">25–34 years</option></select>
-          <select id="fQuality"><option value="all">All Quality</option><option value="valid">Valid only (no flags)</option><option value="flagged">Flagged only</option></select>
-          <select id="fVictim"><option value="all">Victim: All</option><option value="1">Victims only</option><option value="0">Non-victims only</option></select>
+    <div id="tabResponses">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0">All Recorded Answers (<span id="rowCount">0</span>)</h2>
+          <div class="filters">
+            <input type="text" id="fSearch" placeholder="Search ID or gender..." style="width:170px">
+            <select id="fGroup"><option value="all">All Age Groups</option><option value="18-24">18–24 years</option><option value="25-34">25–34 years</option></select>
+            <select id="fVictim"><option value="all">Cybercrime: All</option><option value="1">Experienced Cybercrime</option><option value="0">No Cybercrime</option></select>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th><th>Age Group</th><th>Gender</th><th>Image Score</th>
+                <th>Q7 Conf</th><th>Q8 Trust</th><th>Q9 Verify</th><th>Q10 AI Conf</th>
+                <th>Cybercrime</th><th>Q4 Impact</th><th>Q5 Reported</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="respBody"></tbody>
+          </table>
         </div>
       </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Submitted</th><th>ID</th><th>Age Group</th><th>Gender</th>
-              <th>Score (/4)</th><th>Conf (&#9733;)</th><th>Trust (&#9733;)</th><th>Verify (&#9733;)</th><th>Q10 AI (&#9733;)</th>
-              <th>Victim</th><th>Impact (&#9733;)</th><th>Time (s)</th><th>Status</th><th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="respBody"></tbody>
-        </table>
+    </div>
+
+    <div id="tabOverview" class="hidden">
+      <div class="card">
+        <h2>Age-Group Progress (Target: 50 per group)</h2>
+        <div class="split-grid" id="groupGrid"></div>
+      </div>
+      <div class="charts-grid">
+        <div class="card"><h2>Age Group Comparison (18–24 vs 25–34)</h2><div class="chart-box"><canvas id="chartGroups"></canvas></div></div>
+        <div class="card"><h2>Accuracy by Image (S1–S4)</h2><div class="chart-box"><canvas id="chartItems"></canvas></div></div>
+        <div class="card"><h2>Cybercrime Types Reported (Q3)</h2><div class="chart-box"><canvas id="chartCyber"></canvas></div></div>
       </div>
     </div>
   </section>
@@ -158,8 +167,8 @@
 
 <div class="modal-bg" id="detailModal">
   <div class="modal">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <h2 style="margin:0">Participant Record</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div><h2 style="margin:0">Complete Participant Answer Sheet</h2><div class="muted" id="detailSub"></div></div>
       <button class="btn-soft btn-sm" id="closeDetailBtn">Close</button>
     </div>
     <div id="detailContent"></div>
@@ -167,10 +176,10 @@
 </div>
 
 <div class="modal-bg" id="deleteModal">
-  <div class="modal" style="max-width:420px">
+  <div class="modal" style="max-width:410px">
     <h2>Delete Response?</h2>
     <p class="muted" id="deleteMsg">Remove this record permanently?</p>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
       <button class="btn-soft" id="cancelDelBtn">Cancel</button>
       <button class="btn-danger" id="confirmDelBtn">Delete Permanently</button>
     </div>
@@ -180,102 +189,97 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const STATE = { token: "", settings: { groupCap: 60, minSeconds: 90 }, responses: [], filtered: [], charts: {}, pendingDeleteId: null };
+const STATE = { token: "", responses: [], filtered: [], charts: {}, pendingDeleteId: null, activeTab: "responses" };
+const Q3_LABELS = { phishing:"Phishing / fraudulent links", finfraud:"Online financial fraud", fakeprofile:"Fake profile / impersonation", stalking:"Cyberstalking / harassment", idtheft:"Identity theft", deepfake:"AI impersonation / deepfake", otherfraud:"Other online fraud", never:"Never experienced cybercrime", pnd:"Prefer not to disclose" };
+const ANS_LABELS = { authentic:"Authentic", ai:"AI-generated", manipulated:"Manipulated / edited", unsure:"Unsure" };
 
-function showToast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(showToast._t); showToast._t=setTimeout(()=>{t.style.display="none";},2800); }
+function showToast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(showToast._t); showToast._t=setTimeout(()=>{t.style.display="none";},2600); }
 function avg(arr){ const nums=arr.map(Number).filter(n=>Number.isFinite(n)); return nums.length ? nums.reduce((a,b)=>a+b,0)/nums.length : 0; }
 function esc(s){ return String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function fmtStar(v){ return (v != null && v !== "" && Number.isFinite(Number(v))) ? `<span class="star-val">${v} &#9733;</span>` : "—"; }
+function fmtDate(iso){ if(!iso) return "—"; const d=new Date(iso); return isNaN(d) ? esc(iso.slice(0,16)) : d.toLocaleString(undefined,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}); }
 
 async function loginLive(){
   const err = document.getElementById("loginErr"), btn = document.getElementById("loginBtn");
-  err.textContent = "";
-  STATE.token = document.getElementById("pwInput").value;
+  err.textContent = ""; STATE.token = document.getElementById("pwInput").value;
   if (!STATE.token) { err.textContent = "Please enter your admin password."; return; }
   btn.disabled = true; btn.textContent = "Signing in...";
   try {
     const res = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: STATE.token }) });
     const j = await res.json();
-    if (!res.ok || !j.ok) { err.textContent = res.status === 401 ? "Incorrect admin password." : "Unable to sign in right now. Please try again."; return; }
-    document.getElementById("loginView").classList.add("hidden");
-    document.getElementById("dashView").classList.remove("hidden");
-    document.getElementById("refreshBtn").classList.remove("hidden");
-    document.getElementById("logoutBtn").classList.remove("hidden");
+    if (!res.ok || !j.ok) { err.textContent = res.status === 401 ? "Incorrect admin password." : "Unable to sign in right now."; return; }
+    document.getElementById("loginView").classList.add("hidden"); document.getElementById("dashView").classList.remove("hidden");
+    document.getElementById("refreshBtn").classList.remove("hidden"); document.getElementById("logoutBtn").classList.remove("hidden");
     await loadData();
-  } catch (e) { err.textContent = "Could not connect to the server. Please check your connection and try again."; }
+  } catch (e) { err.textContent = "Could not connect to the server. Please try again."; }
   finally { btn.disabled = false; btn.textContent = "Sign In"; }
 }
 
 async function loadData(){
   try {
     const res = await fetch("/api/admin/data", { headers: { "Authorization": "Bearer " + STATE.token } });
-    const j = await res.json();
-    if (!res.ok || !j.ok) throw new Error(j.error || "auth");
-    STATE.responses = j.responses || [];
-    STATE.settings = j.settings || STATE.settings;
-    document.getElementById("setCap").value = STATE.settings.groupCap;
-    document.getElementById("setMinSec").value = STATE.settings.minSeconds;
-    renderDashboard();
-    showToast("Loaded " + STATE.responses.length + " responses");
-  } catch (e) { showToast("Error loading data"); }
+    const j = await res.json(); if (!res.ok || !j.ok) throw new Error("auth");
+    STATE.responses = j.responses || []; renderDashboard(); showToast("Loaded " + STATE.responses.length + " responses");
+  } catch (e) { showToast("Error loading responses"); }
 }
 
 function applyFilters(){
-  const g=document.getElementById("fGroup").value, q=document.getElementById("fQuality").value, v=document.getElementById("fVictim").value;
+  const g=document.getElementById("fGroup").value, v=document.getElementById("fVictim").value, q=document.getElementById("fSearch").value.trim().toLowerCase();
   STATE.filtered = STATE.responses.filter(r => {
     if (g !== "all" && r.age_group !== g) return false;
-    if (q === "valid" && r.flags) return false;
-    if (q === "flagged" && !r.flags) return false;
     if (v !== "all" && String(r.victim) !== v) return false;
+    if (q && !(String(r.participant_id||"").toLowerCase().includes(q) || String(r.gender||"").toLowerCase().includes(q))) return false;
     return true;
   });
 }
 
 function renderDashboard(){
   applyFilters();
-  const all = STATE.responses, rows = STATE.filtered;
-  const validCount = all.filter(r => !r.flags).length;
-  const victims = all.filter(r => Number(r.victim) === 1);
-  const impactVals = victims.map(r => r.q4_mean).filter(x => x != null);
-
+  const all=STATE.responses, rows=STATE.filtered, g1=all.filter(r=>r.age_group==="18-24"), g2=all.filter(r=>r.age_group==="25-34");
+  const victims=all.filter(r=>Number(r.victim)===1), imp=victims.map(r=>r.q4_mean).filter(x=>x!=null);
+  document.getElementById("tabCount").textContent = all.length;
   document.getElementById("kpiGrid").innerHTML = [
-    { l: "Total Responses", v: all.length, s: `${validCount} valid / ${all.length - validCount} flagged` },
-    { l: "Mean Detection", v: `${avg(all.map(r=>r.detection_score)).toFixed(2)} / 4`, s: `${(avg(all.map(r=>r.detection_score))/4*100).toFixed(1)}% accuracy` },
-    { l: "Mean Confidence", v: `${avg(all.map(r=>r.mean_confidence)).toFixed(2)} ★`, s: "1–5 star scale (Q7)" },
+    { l: "Total Responses", v: all.length, s: `${g1.length} (18–24) · ${g2.length} (25–34)` },
+    { l: "Avg Image Score", v: `${avg(all.map(r=>r.detection_score)).toFixed(2)} / 4`, s: `${(avg(all.map(r=>r.detection_score))/4*100).toFixed(0)}% overall accuracy` },
+    { l: "Avg Confidence", v: `${avg(all.map(r=>r.mean_confidence)).toFixed(2)} ★`, s: "Q7 star rating (1–5)" },
     { l: "Cybercrime Victims", v: `${all.length ? Math.round(victims.length/all.length*100) : 0}%`, s: `${victims.length} of ${all.length} participants` },
-    { l: "Mean Impact (Q4)", v: impactVals.length ? `${avg(impactVals).toFixed(2)} ★` : "—", s: "Among victims (1–5 ★)" },
-    { l: "Trust / Verify", v: `${avg(all.map(r=>r.q8_trust)).toFixed(1)}★ / ${avg(all.map(r=>r.q9_verify)).toFixed(1)}★`, s: "Q8 trust / Q9 verify" }
+    { l: "Avg Impact (Q4)", v: imp.length ? `${avg(imp).toFixed(2)} ★` : "—", s: "Among victims (1–5)" },
+    { l: "Trust / Verify", v: `${avg(all.map(r=>r.q8_trust)).toFixed(1)}★ / ${avg(all.map(r=>r.q9_verify)).toFixed(1)}★`, s: "Q8 trust · Q9 verify" }
   ].map(k => `<div class="kpi"><div class="k-lbl">${k.l}</div><div class="k-val">${k.v}</div><div class="k-sub">${k.s}</div></div>`).join("");
-
-  const g1 = all.filter(r => r.age_group === "18-24"), g2 = all.filter(r => r.age_group === "25-34"), cap = STATE.settings.groupCap || 60;
-  document.getElementById("quotaGrid").innerHTML = [{ label: "Group 1: 18 to 24 years", list: g1 }, { label: "Group 2: 25 to 34 years", list: g2 }].map(g => {
-    const valid = g.list.filter(r => !r.flags).length, pct = Math.min(100, Math.round((g.list.length / cap) * 100));
-    return `<div><div style="display:flex;justify-content:space-between;font-weight:600"><span>${g.label}</span><span>${g.list.length} / ${cap} cap (${valid} valid)</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div><div class="muted">Target: 50 valid responses &middot; Mean score: ${avg(g.list.map(r=>r.detection_score)).toFixed(2)} / 4</div></div>`;
+  document.getElementById("groupGrid").innerHTML = [{ label: "Group 1: 18 to 24 years", list: g1 }, { label: "Group 2: 25 to 34 years", list: g2 }].map(g => {
+    const pct = Math.min(100, Math.round((g.list.length / 50) * 100));
+    return `<div class="split-card"><div style="display:flex;justify-content:space-between;font-weight:700;color:var(--navy)"><span>${g.label}</span><span>${g.list.length} / 50</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div><div class="muted">Avg score: ${avg(g.list.map(r=>r.detection_score)).toFixed(2)} / 4 &middot; Avg confidence: ${avg(g.list.map(r=>r.mean_confidence)).toFixed(2)} ★</div></div>`;
   }).join("");
+  renderTable(rows);
+  if (STATE.activeTab === "overview") renderCharts(all, g1, g2);
+}
 
-  if (typeof Chart !== "undefined") {
-    Object.values(STATE.charts).forEach(c => c.destroy()); STATE.charts = {};
-    STATE.charts.groups = new Chart(document.getElementById("chartGroups"), { type: "bar", data: { labels: ["Detection (/4)", "Confidence (★)", "Trust (★)", "Verify (★)"], datasets: [{ label: "18–24 yrs", data: [avg(g1.map(r=>r.detection_score)), avg(g1.map(r=>r.mean_confidence)), avg(g1.map(r=>r.q8_trust)), avg(g1.map(r=>r.q9_verify))], backgroundColor: "#162b4d", borderRadius: 6 }, { label: "25–34 yrs", data: [avg(g2.map(r=>r.detection_score)), avg(g2.map(r=>r.mean_confidence)), avg(g2.map(r=>r.q8_trust)), avg(g2.map(r=>r.q9_verify))], backgroundColor: "#0f7a82", borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 5 } } } });
-    const itemAcc = ["s1_correct","s2_correct","s3_correct","s4_correct"].map(k => all.length ? Math.round(avg(all.map(r=>r[k])) * 100) : 0);
-    STATE.charts.items = new Chart(document.getElementById("chartItems"), { type: "bar", data: { labels: ["S1 (Authentic)", "S2 (AI)", "S3 (Manipulated)", "S4 (Authentic)"], datasets: [{ label: "% Correctly Classified", data: itemAcc, backgroundColor: ["#157347","#d97706","#6366f1","#0f7a82"], borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } } });
-    const cyberCounts = { phishing:0, finfraud:0, fakeprofile:0, stalking:0, idtheft:0, deepfake:0, otherfraud:0 };
-    all.forEach(r => { try { JSON.parse(r.q3_json || "[]").forEach(k => { if (k in cyberCounts) cyberCounts[k]++; }); } catch (e) {} });
-    STATE.charts.cyber = new Chart(document.getElementById("chartCyber"), { type: "bar", data: { labels: ["Phishing","Fin Fraud","Fake Profile","Stalking","ID Theft","Deepfake","Other"], datasets: [{ label: "Participants", data: Object.values(cyberCounts), backgroundColor: "#162b4d", borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
-  }
+function renderCharts(all, g1, g2){
+  if (typeof Chart === "undefined") return;
+  Object.values(STATE.charts).forEach(c => c.destroy()); STATE.charts = {};
+  STATE.charts.groups = new Chart(document.getElementById("chartGroups"), { type: "bar", data: { labels: ["Score (/4)", "Confidence (★)", "Trust (★)", "Verify (★)"], datasets: [{ label: "18–24 yrs", data: [avg(g1.map(r=>r.detection_score)), avg(g1.map(r=>r.mean_confidence)), avg(g1.map(r=>r.q8_trust)), avg(g1.map(r=>r.q9_verify))], backgroundColor: "#132544", borderRadius: 6 }, { label: "25–34 yrs", data: [avg(g2.map(r=>r.detection_score)), avg(g2.map(r=>r.mean_confidence)), avg(g2.map(r=>r.q8_trust)), avg(g2.map(r=>r.q9_verify))], backgroundColor: "#0e7c86", borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 5 } } } });
+  const itemAcc = ["s1_correct","s2_correct","s3_correct","s4_correct"].map(k => all.length ? Math.round(avg(all.map(r=>r[k])) * 100) : 0);
+  STATE.charts.items = new Chart(document.getElementById("chartItems"), { type: "bar", data: { labels: ["S1 (Authentic)", "S2 (Manipulated)", "S3 (Authentic)", "S4 (AI)"], datasets: [{ label: "% Correct", data: itemAcc, backgroundColor: ["#157347","#6366f1","#0e7c86","#d97706"], borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } } });
+  const cyberCounts = { phishing:0, finfraud:0, fakeprofile:0, stalking:0, idtheft:0, deepfake:0, otherfraud:0 };
+  all.forEach(r => { try { JSON.parse(r.q3_json || "[]").forEach(k => { if (k in cyberCounts) cyberCounts[k]++; }); } catch (e) {} });
+  STATE.charts.cyber = new Chart(document.getElementById("chartCyber"), { type: "bar", data: { labels: ["Phishing","Fin Fraud","Fake Profile","Stalking","ID Theft","Deepfake","Other"], datasets: [{ label: "Participants", data: Object.values(cyberCounts), backgroundColor: "#132544", borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
+}
 
+function renderTable(rows){
   document.getElementById("rowCount").textContent = rows.length;
   const tbody = document.getElementById("respBody");
-  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="14" style="text-align:center;padding:24px" class="muted">No responses recorded yet.</td></tr>`; return; }
-  tbody.innerHTML = rows.map(r => `<tr>
-    <td>${esc((r.submitted_at || "").slice(0,16).replace("T"," "))}</td><td><code>${esc((r.participant_id || "").slice(0,8))}</code></td>
-    <td><span class="tag tag-blue">${esc(r.age_group)}</span></td><td>${esc(r.gender)}</td>
-    <td><strong>${r.detection_score ?? 0} / 4</strong></td><td>${r.mean_confidence ?? "—"} ★</td>
-    <td>${r.q8_trust ?? "—"} ★</td><td>${r.q9_verify ?? "—"} ★</td>
-    <td>${r.q10_reason ? esc(r.q10_reason) + (/^[1-5]$/.test(String(r.q10_reason)) ? " ★" : "") : "—"}</td>
-    <td>${Number(r.victim)===1 ? "Yes" : "No"}</td><td>${r.q4_mean != null ? r.q4_mean + " ★" : "—"}</td>
-    <td>${r.duration_sec ?? "—"}</td>
-    <td>${r.flags ? `<span class="tag tag-warn">${esc(r.flags)}</span>` : `<span class="tag tag-ok">Valid</span>`}</td>
-    <td><button class="btn-soft btn-sm" data-view="${esc(r.participant_id)}">View</button> <button class="btn-danger btn-sm" data-del="${esc(r.participant_id)}">Del</button></td>
-  </tr>`).join("");
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:28px" class="muted">No responses recorded yet.</td></tr>`; return; }
+  tbody.innerHTML = rows.map(r => {
+    const rep = Number(r.victim) !== 1 ? "—" : (r.q5_reported_police === 1 ? "Yes" : (r.q5_reported_police === 0 ? "No" : "Prefer not"));
+    return `<tr>
+      <td>${fmtDate(r.submitted_at)}</td><td><span class="tag tag-blue">${esc(r.age_group)}</span></td>
+      <td style="text-transform:capitalize">${esc(r.gender)}</td><td><span class="tag tag-teal">${r.detection_score ?? 0} / 4</span></td>
+      <td>${fmtStar(r.mean_confidence)}</td><td>${fmtStar(r.q8_trust)}</td><td>${fmtStar(r.q9_verify)}</td><td>${fmtStar(r.q10_reason)}</td>
+      <td>${Number(r.victim)===1 ? '<span class="tag tag-ok">Yes</span>' : '<span class="tag tag-no">No</span>'}</td>
+      <td>${fmtStar(r.q4_mean)}</td><td>${rep}</td>
+      <td><button class="btn-soft btn-sm" data-view="${esc(r.participant_id)}">View All</button> <button class="btn-danger btn-sm" data-del="${esc(r.participant_id)}">Del</button></td>
+    </tr>`;
+  }).join("");
   tbody.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.view)));
   tbody.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => openDelete(b.dataset.del)));
 }
@@ -285,77 +289,82 @@ function openDetail(id){
   let q3 = [], q5 = [];
   try { q3 = JSON.parse(r.q3_json || "[]"); } catch (e) {}
   try { q5 = JSON.parse(r.q5_json || "[]"); } catch (e) {}
-  const q10Disp = r.q10_reason ? (esc(r.q10_reason) + (/^[1-5]$/.test(String(r.q10_reason)) ? " / 5 ★" : "")) : "—";
-  const q5bDisp = r.q5_barrier ? (esc(r.q5_barrier) + (/^[1-5]$/.test(String(r.q5_barrier)) ? " / 5 ★" : "")) : "N/A";
+  const q3Text = q3.map(k => Q3_LABELS[k] || k).join(", ") || "—";
+  const q5Text = q5.includes("yes") ? "Yes, formally reported" : q5.includes("no") ? "No, did not report" : (q5.join(", ") || "N/A");
+  document.getElementById("detailSub").textContent = `ID: ${r.participant_id.slice(0,12)} · Submitted: ${fmtDate(r.submitted_at)}`;
   document.getElementById("detailContent").innerHTML = `
-    <div class="detail-grid">
-      <div class="detail-item"><b>Participant ID</b>${esc(r.participant_id)}</div>
-      <div class="detail-item"><b>Age Group & Gender</b>${esc(r.age_group)} &middot; ${esc(r.gender)}</div>
-      <div class="detail-item"><b>Detection Score</b>${r.detection_score} / 4 (Unsure: ${r.unsure_count})</div>
-      <div class="detail-item"><b>Mean Confidence (Q7)</b>${r.mean_confidence} / 5 ★</div>
-      <div class="detail-item"><b>Trust (Q8) / Verify (Q9)</b>${r.q8_trust}★ / ${r.q9_verify}★</div>
-      <div class="detail-item"><b>AI Spot Confidence (Q10)</b>${q10Disp}</div>
-      <div class="detail-item"><b>Duration & Flags</b>${r.duration_sec}s &middot; ${r.flags ? esc(r.flags) : "Valid"}</div>
-      <div class="detail-item"><b>Outside Help (Q11)</b>${esc(r.q11_outside_help)}</div>
+    <div class="qa-section"><h3>Demographics (Q1–Q2)</h3>
+      <div class="qa-row"><span class="qa-q">Q1. Age Group</span><span class="qa-a">${esc(r.age_group)} years</span></div>
+      <div class="qa-row"><span class="qa-q">Q2. Gender</span><span class="qa-a" style="text-transform:capitalize">${esc(r.gender)}</span></div>
     </div>
-    <h3 style="margin:14px 0 6px;color:var(--navy)">Cybercrime &amp; Reporting (Q3–Q5)</h3>
-    <p class="muted" style="margin:0 0 8px"><strong>Q3:</strong> ${esc(q3.join(", ") || "None")} &middot; <strong>Q4 Mean:</strong> ${r.q4_mean ?? "N/A"} &middot; <strong>Q5 Reported:</strong> ${esc(q5.join(", ") || "N/A")} &middot; <strong>Q5b Reporting Comfort:</strong> ${q5bDisp}</p>
-    <h3 style="margin:14px 0 6px;color:var(--navy)">Media Authenticity Trials (S1–S4)</h3>
-    <table><thead><tr><th>Item</th><th>Answer</th><th>Confidence</th><th>Correct?</th></tr></thead><tbody>
-      ${[1,2,3,4].map(i=>`<tr><td>S${i}</td><td>${esc(r["s"+i+"_resp"])}</td><td>${r["s"+i+"_conf"]} ★</td><td>${r["s"+i+"_correct"] ? "Yes" : "No"}</td></tr>`).join("")}
-    </tbody></table>`;
+    <div class="qa-section"><h3>Cybercrime Experience &amp; Reporting (Q3–Q5)</h3>
+      <div class="qa-row"><span class="qa-q">Q3. Experiences</span><span class="qa-a">${esc(q3Text)}</span></div>
+      ${Number(r.victim)===1 ? `
+        <div class="qa-row"><span class="qa-q">Q4. Emotional Well-being</span><span class="qa-a">${fmtStar(r.q4_emotional)}</span></div>
+        <div class="qa-row"><span class="qa-q">Q4. Sense of Safety</span><span class="qa-a">${fmtStar(r.q4_safety)}</span></div>
+        <div class="qa-row"><span class="qa-q">Q4. Trust in Others</span><span class="qa-a">${fmtStar(r.q4_trust)}</span></div>
+        <div class="qa-row"><span class="qa-q">Q4. Online Confidence</span><span class="qa-a">${fmtStar(r.q4_confidence)}</span></div>
+        <div class="qa-row"><span class="qa-q">Q4. Average Impact Score</span><span class="qa-a">${fmtStar(r.q4_mean)}</span></div>
+        <div class="qa-row"><span class="qa-q">Q5. Formally Reported?</span><span class="qa-a">${esc(q5Text)}</span></div>
+        <div class="qa-row"><span class="qa-q">Q5b. Comfort with Reporting Channels</span><span class="qa-a">${fmtStar(r.q5_barrier)}</span></div>
+      ` : `<div class="qa-row"><span class="qa-q">Q4–Q5</span><span class="qa-a muted">Skipped (No cybercrime reported)</span></div>`}
+    </div>
+    <div class="qa-section"><h3>4-Image Authenticity Task (Q6–Q7) &middot; Score: ${r.detection_score} / 4</h3>
+      <table><thead><tr><th>Image</th><th>Participant Answer</th><th>Confidence</th><th>Result</th></tr></thead><tbody>
+        ${[1,2,3,4].map(i => `<tr><td><strong>Image ${i} (S${i})</strong></td><td>${esc(ANS_LABELS[r["s"+i+"_resp"]] || r["s"+i+"_resp"] || "—")}</td><td>${fmtStar(r["s"+i+"_conf"])}</td><td>${r["s"+i+"_correct"] ? '<span class="tag tag-ok">Correct</span>' : '<span class="tag tag-no">Not Correct</span>'}</td></tr>`).join("")}
+      </tbody></table>
+    </div>
+    <div class="qa-section" style="margin-bottom:0"><h3>Trust, Verification &amp; Quality Check (Q8–Q11)</h3>
+      <div class="qa-row"><span class="qa-q">Q8. General Trust in Digital Media</span><span class="qa-a">${fmtStar(r.q8_trust)}</span></div>
+      <div class="qa-row"><span class="qa-q">Q9. Frequency of Checking Content</span><span class="qa-a">${fmtStar(r.q9_verify)}</span></div>
+      <div class="qa-row"><span class="qa-q">Q10. Self-Confidence Spotting AI/Edits</span><span class="qa-a">${fmtStar(r.q10_reason)}</span></div>
+      <div class="qa-row"><span class="qa-q">Q11. Used Outside Help?</span><span class="qa-a">${r.q11_outside_help === "yes" ? "Yes" : "No"}</span></div>
+      <div class="qa-row"><span class="qa-q">Completion Time</span><span class="qa-a">${r.duration_sec ?? "—"} seconds</span></div>
+    </div>`;
   document.getElementById("detailModal").classList.add("open");
 }
 
-function openDelete(id){ STATE.pendingDeleteId = id; document.getElementById("deleteMsg").textContent = `Permanently delete participant ${id.slice(0,12)}...? This cannot be undone.`; document.getElementById("deleteModal").classList.add("open"); }
-
+function openDelete(id){ STATE.pendingDeleteId = id; document.getElementById("deleteMsg").textContent = `Permanently delete this response (${id.slice(0,10)})? This cannot be undone.`; document.getElementById("deleteModal").classList.add("open"); }
 async function confirmDelete(){
   const id = STATE.pendingDeleteId; document.getElementById("deleteModal").classList.remove("open"); if (!id) return;
   try {
     const res = await fetch("/api/admin/responses/" + encodeURIComponent(id), { method: "DELETE", headers: { "Authorization": "Bearer " + STATE.token } });
     if (!res.ok) throw new Error("delete_failed");
-    STATE.responses = STATE.responses.filter(r => r.participant_id !== id); renderDashboard(); showToast("Record deleted");
-  } catch (e) { showToast("Failed to delete record"); }
+    STATE.responses = STATE.responses.filter(r => r.participant_id !== id); renderDashboard(); showToast("Response deleted");
+  } catch (e) { showToast("Could not delete response"); }
 }
 
-async function saveSettings(){
-  STATE.settings = { groupCap: Number(document.getElementById("setCap").value) || 60, minSeconds: Number(document.getElementById("setMinSec").value) || 90 };
-  try {
-    const res = await fetch("/api/admin/settings", { method: "PUT", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + STATE.token }, body: JSON.stringify(STATE.settings) });
-    if (!res.ok) throw new Error("save_failed");
-    renderDashboard(); showToast("Settings saved");
-  } catch (e) { showToast("Could not save settings"); }
-}
-
-const EXPORT_COLS = ["participant_id","submitted_at","age_group","gender","victim","q3_json","q4_emotional","q4_safety","q4_trust","q4_confidence","q4_mean","q5_json","q5_reported_police","q5_barrier","s1_resp","s1_conf","s1_correct","s2_resp","s2_conf","s2_correct","s3_resp","s3_conf","s3_correct","s4_resp","s4_conf","s4_correct","detection_score","unsure_count","mean_confidence","q8_trust","q9_verify","q10_reason","q11_outside_help","duration_sec","flags","device_mobile"];
+const EXPORT_COLS = ["participant_id","submitted_at","age_group","gender","victim","q3_json","q4_emotional","q4_safety","q4_trust","q4_confidence","q4_mean","q5_json","q5_reported_police","q5_barrier","s1_resp","s1_conf","s1_correct","s2_resp","s2_conf","s2_correct","s3_resp","s3_conf","s3_correct","s4_resp","s4_conf","s4_correct","detection_score","unsure_count","mean_confidence","q8_trust","q9_verify","q10_reason","q11_outside_help","duration_sec"];
 function downloadBlob(content, mime, filename){ const blob=new Blob([content],{type:mime}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},250); }
 function exportCSV(){ const rows=STATE.filtered; downloadBlob([EXPORT_COLS.join(","),...rows.map(r=>EXPORT_COLS.map(c=>`"${String(r[c]??"").replace(/"/g,'""')}"`).join(","))].join("\r\n"),"text/csv;charset=utf-8",`DIVA_dataset_${new Date().toISOString().slice(0,10)}.csv`); showToast("CSV downloaded ("+rows.length+" rows)"); }
 function exportJSON(){ const rows=STATE.filtered; downloadBlob(JSON.stringify({exportedAt:new Date().toISOString(),count:rows.length,responses:rows},null,2),"application/json",`DIVA_dataset_${new Date().toISOString().slice(0,10)}.json`); showToast("JSON downloaded ("+rows.length+" rows)"); }
-function exportExcel(){ const rows=STATE.filtered; const h="<tr>"+EXPORT_COLS.map(c=>`<th style="background:#162b4d;color:#fff">${esc(c)}</th>`).join("")+"</tr>"; const b=rows.map(r=>"<tr>"+EXPORT_COLS.map(c=>`<td>${esc(r[c]??"")}</td>`).join("")+"</tr>").join(""); downloadBlob(`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">${h}${b}</table></body></html>`,"application/vnd.ms-excel;charset=utf-8",`DIVA_dataset_${new Date().toISOString().slice(0,10)}.xls`); showToast("Excel (.xls) downloaded ("+rows.length+" rows)"); }
+function exportExcel(){ const rows=STATE.filtered; const h="<tr>"+EXPORT_COLS.map(c=>`<th style="background:#132544;color:#fff">${esc(c)}</th>`).join("")+"</tr>"; const b=rows.map(r=>"<tr>"+EXPORT_COLS.map(c=>`<td>${esc(r[c]??"")}</td>`).join("")+"</tr>").join(""); downloadBlob(`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">${h}${b}</table></body></html>`,"application/vnd.ms-excel;charset=utf-8",`DIVA_dataset_${new Date().toISOString().slice(0,10)}.xls`); showToast("Excel downloaded ("+rows.length+" rows)"); }
 function exportPDF(){
   const rows=STATE.filtered; if(!window.jspdf||!window.jspdf.jsPDF){window.print();return;}
   const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"}); const dateStr=new Date().toISOString().slice(0,10);
-  doc.setFillColor(22,43,77); doc.rect(0,0,doc.internal.pageSize.getWidth(),62,"F"); doc.setTextColor(255,255,255); doc.setFontSize(17);
+  doc.setFillColor(19,37,68); doc.rect(0,0,doc.internal.pageSize.getWidth(),62,"F"); doc.setTextColor(255,255,255); doc.setFontSize(17);
   doc.text("DIVA Research Study — Cyberpsychology Data Report",32,30); doc.setFontSize(10);
-  doc.text(`K.R. Mangalam University   |   Generated: ${dateStr}   |   Records: ${rows.length}   |   Valid: ${rows.filter(r=>!r.flags).length}`,32,48);
+  doc.text(`K.R. Mangalam University   |   Generated: ${dateStr}   |   Total Records: ${rows.length}`,32,48);
   const g1=rows.filter(r=>r.age_group==="18-24"), g2=rows.filter(r=>r.age_group==="25-34");
-  doc.autoTable({ startY:78, head:[["Age Group","N","Valid","Mean Detection (/4)","Mean Confidence (1-5)","Mean Trust (Q8)","Mean Verify (Q9)","Victim %"]], body:[["18–24 years",g1.length,g1.filter(r=>!r.flags).length,avg(g1.map(r=>r.detection_score)).toFixed(2),avg(g1.map(r=>r.mean_confidence)).toFixed(2),avg(g1.map(r=>r.q8_trust)).toFixed(2),avg(g1.map(r=>r.q9_verify)).toFixed(2),g1.length?Math.round(g1.filter(r=>r.victim).length/g1.length*100)+"%":"0%"],["25–34 years",g2.length,g2.filter(r=>!r.flags).length,avg(g2.map(r=>r.detection_score)).toFixed(2),avg(g2.map(r=>r.mean_confidence)).toFixed(2),avg(g2.map(r=>r.q8_trust)).toFixed(2),avg(g2.map(r=>r.q9_verify)).toFixed(2),g2.length?Math.round(g2.filter(r=>r.victim).length/g2.length*100)+"%":"0%"],["All Filtered",rows.length,rows.filter(r=>!r.flags).length,avg(rows.map(r=>r.detection_score)).toFixed(2),avg(rows.map(r=>r.mean_confidence)).toFixed(2),avg(rows.map(r=>r.q8_trust)).toFixed(2),avg(rows.map(r=>r.q9_verify)).toFixed(2),rows.length?Math.round(rows.filter(r=>r.victim).length/rows.length*100)+"%":"0%"]], headStyles:{fillColor:[15,122,130]}, styles:{fontSize:9} });
-  doc.autoTable({ startY:doc.lastAutoTable.finalY+18, head:[["ID","Age","Gender","Score","Conf","Trust","Verify","Q10","Victim","Impact","Sec","Flags"]], body:rows.map(r=>[(r.participant_id||"").slice(0,8),r.age_group,r.gender,`${r.detection_score}/4`,`${r.mean_confidence}`,`${r.q8_trust}`,`${r.q9_verify}`,r.q10_reason??"-",Number(r.victim)===1?"Yes":"No",r.q4_mean??"-",r.duration_sec??"-",r.flags||"Valid"]), headStyles:{fillColor:[22,43,77]}, styles:{fontSize:8.5} });
+  doc.autoTable({ startY:78, head:[["Age Group","Count","Avg Score (/4)","Avg Conf (Q7)","Avg Trust (Q8)","Avg Verify (Q9)","Avg Q10","Victims %"]], body:[["18–24 years",g1.length,avg(g1.map(r=>r.detection_score)).toFixed(2),avg(g1.map(r=>r.mean_confidence)).toFixed(2),avg(g1.map(r=>r.q8_trust)).toFixed(2),avg(g1.map(r=>r.q9_verify)).toFixed(2),avg(g1.map(r=>r.q10_reason)).toFixed(2),g1.length?Math.round(g1.filter(r=>r.victim).length/g1.length*100)+"%":"0%"],["25–34 years",g2.length,avg(g2.map(r=>r.detection_score)).toFixed(2),avg(g2.map(r=>r.mean_confidence)).toFixed(2),avg(g2.map(r=>r.q8_trust)).toFixed(2),avg(g2.map(r=>r.q9_verify)).toFixed(2),avg(g2.map(r=>r.q10_reason)).toFixed(2),g2.length?Math.round(g2.filter(r=>r.victim).length/g2.length*100)+"%":"0%"],["All Shown",rows.length,avg(rows.map(r=>r.detection_score)).toFixed(2),avg(rows.map(r=>r.mean_confidence)).toFixed(2),avg(rows.map(r=>r.q8_trust)).toFixed(2),avg(rows.map(r=>r.q9_verify)).toFixed(2),avg(rows.map(r=>r.q10_reason)).toFixed(2),rows.length?Math.round(rows.filter(r=>r.victim).length/rows.length*100)+"%":"0%"]], headStyles:{fillColor:[14,124,134]}, styles:{fontSize:9} });
+  doc.autoTable({ startY:doc.lastAutoTable.finalY+18, head:[["Date","Age","Gender","Score","Q7 Conf","Q8 Trust","Q9 Verify","Q10 AI","Victim","Q4 Impact","Q5 Rep","Q11 Help"]], body:rows.map(r=>[(r.submitted_at||"").slice(0,10),r.age_group,r.gender,`${r.detection_score}/4`,r.mean_confidence??"-",r.q8_trust??"-",r.q9_verify??"-",r.q10_reason??"-",Number(r.victim)===1?"Yes":"No",r.q4_mean??"-",Number(r.victim)!==1?"-":(r.q5_reported_police===1?"Yes":"No"),r.q11_outside_help||"-"]), headStyles:{fillColor:[19,37,68]}, styles:{fontSize:8.5} });
   doc.save(`DIVA_Report_${dateStr}.pdf`); showToast("PDF report downloaded");
 }
 
+document.querySelectorAll(".nav-tab").forEach(tab => tab.addEventListener("click", () => {
+  STATE.activeTab = tab.dataset.tab;
+  document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t === tab));
+  document.getElementById("tabResponses").classList.toggle("hidden", STATE.activeTab !== "responses");
+  document.getElementById("tabOverview").classList.toggle("hidden", STATE.activeTab !== "overview");
+  if (STATE.activeTab === "overview") { const all = STATE.responses; renderCharts(all, all.filter(r=>r.age_group==="18-24"), all.filter(r=>r.age_group==="25-34")); }
+}));
 document.getElementById("loginBtn").addEventListener("click", loginLive);
 document.getElementById("pwInput").addEventListener("keydown", e => { if (e.key === "Enter") loginLive(); });
 document.getElementById("refreshBtn").addEventListener("click", loadData);
-document.getElementById("logoutBtn").addEventListener("click", () => {
-  STATE.token = ""; document.getElementById("pwInput").value = "";
-  document.getElementById("dashView").classList.add("hidden"); document.getElementById("loginView").classList.remove("hidden");
-  document.getElementById("refreshBtn").classList.add("hidden"); document.getElementById("logoutBtn").classList.add("hidden");
-});
+document.getElementById("logoutBtn").addEventListener("click", () => { STATE.token=""; document.getElementById("pwInput").value=""; document.getElementById("dashView").classList.add("hidden"); document.getElementById("loginView").classList.remove("hidden"); document.getElementById("refreshBtn").classList.add("hidden"); document.getElementById("logoutBtn").classList.add("hidden"); });
 document.getElementById("fGroup").addEventListener("change", renderDashboard);
-document.getElementById("fQuality").addEventListener("change", renderDashboard);
 document.getElementById("fVictim").addEventListener("change", renderDashboard);
-document.getElementById("saveSettingsBtn").addEventListener("click", saveSettings);
+document.getElementById("fSearch").addEventListener("input", renderDashboard);
 document.getElementById("expPdf").addEventListener("click", exportPDF);
 document.getElementById("expCsv").addEventListener("click", exportCSV);
 document.getElementById("expXls").addEventListener("click", exportExcel);

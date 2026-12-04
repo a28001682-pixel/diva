@@ -1,29 +1,16 @@
 /**
  * DIVA (Digital Identity Vulnerability and Authenticity)
- * Self-contained Cloudflare Pages _worker.js + Cloudflare D1 backend.
+ * Cloudflare Worker + D1 backend.
+ * Fixed ground truth: S1 = authentic, S2 = manipulated, S3 = authentic, S4 = ai
  */
 
 const DEFAULT_ADMIN_PASSWORD = "diva-admin-2026";
-const DEFAULT_GROUP_CAP = 60;
-const DEFAULT_MIN_SECONDS = 90;
 
 const ANSWER_KEY = {
-  S1: {
-    truth: "authentic",
-    why: "This roadside tea stall scene shows natural overcast lighting, consistent shadows, and everyday street textures typical of an unedited photograph."
-  },
-  S2: {
-    truth: "ai",
-    why: "This cafe image is AI-generated. Clues include overly glossy lighting, unusually symmetrical reflections in the glass window, and garbled lettering on the menu board."
-  },
-  S3: {
-    truth: "manipulated",
-    why: "This street photograph was digitally manipulated: a pedestrian in the crosswalk was cloned and flipped, and part of the sky was color-spliced."
-  },
-  S4: {
-    truth: "authentic",
-    why: "This university library table shows natural morning window light, consistent reflections on the bottle, and realistic grain typical of an authentic photo."
-  }
+  S1: { truth: "authentic" },
+  S2: { truth: "manipulated" },
+  S3: { truth: "authentic" },
+  S4: { truth: "ai" }
 };
 
 const VALID_GROUPS = new Set(["18-24", "25-34"]);
@@ -84,35 +71,8 @@ async function ensureSchema(db) {
         device_h INTEGER,
         page_ms_json TEXT
       )
-    `),
-    db.prepare(`
-      CREATE TABLE IF NOT EXISTS settings (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      )
     `)
   ]);
-}
-
-async function getSettings(db) {
-  const { results } = await db.prepare("SELECT key, value FROM settings").all();
-  const map = {};
-  for (const r of results || []) map[r.key] = r.value;
-  return {
-    groupCap: Number(map.group_cap) || DEFAULT_GROUP_CAP,
-    minSeconds: Number(map.min_seconds) || DEFAULT_MIN_SECONDS
-  };
-}
-
-async function getGroupCounts(db) {
-  const { results } = await db
-    .prepare("SELECT age_group, COUNT(*) AS cnt FROM responses GROUP BY age_group")
-    .all();
-  const counts = { "18-24": 0, "25-34": 0 };
-  for (const r of results || []) {
-    if (r.age_group in counts) counts[r.age_group] = Number(r.cnt) || 0;
-  }
-  return counts;
 }
 
 function getAdminPassword(env) {
@@ -125,11 +85,9 @@ function isAuthorized(request, env) {
   return token.length > 0 && token === getAdminPassword(env);
 }
 
-function round2(n) {
-  return Math.round(n * 100) / 100;
-}
+function round2(n) { return Math.round(n * 100) / 100; }
 
-function scoreSubmission(payload, minSeconds) {
+function scoreSubmission(payload) {
   const q3 = Array.isArray(payload.q3) ? payload.q3 : [];
   const victim = q3.some((v) => VICTIM_CODES.has(v)) ? 1 : 0;
 
@@ -139,9 +97,7 @@ function scoreSubmission(payload, minSeconds) {
     const nums = ["emotional", "safety", "trust", "confidence"]
       .map((k) => Number(q4[k]))
       .filter((n) => Number.isFinite(n) && n >= 1 && n <= 5);
-    if (nums.length > 0) {
-      q4Mean = round2(nums.reduce((a, b) => a + b, 0) / nums.length);
-    }
+    if (nums.length > 0) q4Mean = round2(nums.reduce((a, b) => a + b, 0) / nums.length);
   }
 
   const q5 = Array.isArray(payload.q5) ? payload.q5 : [];
@@ -152,8 +108,7 @@ function scoreSubmission(payload, minSeconds) {
   const trials = Array.isArray(payload.trials) ? payload.trials : [];
   const byStim = {};
   const debriefItems = [];
-  let detectionScore = 0;
-  let unsureCount = 0;
+  let detectionScore = 0, unsureCount = 0;
   const confs = [];
 
   for (const t of trials) {
@@ -165,37 +120,20 @@ function scoreSubmission(payload, minSeconds) {
     if (correct) detectionScore += 1;
     if (resp === "unsure") unsureCount += 1;
     if (conf >= 1 && conf <= 5) confs.push(conf);
-
     byStim[t.stimId] = { resp, conf, correct, ms: Number(t.ms) || 0 };
-    debriefItems.push({
-      stimId: t.stimId, yours: resp, truth: key.truth, why: key.why, correct: Boolean(correct)
-    });
+    debriefItems.push({ stimId: t.stimId, yours: resp, correct: Boolean(correct) });
   }
 
-  const meanConfidence = confs.length
-    ? round2(confs.reduce((a, b) => a + b, 0) / confs.length)
-    : null;
-
+  const meanConfidence = confs.length ? round2(confs.reduce((a, b) => a + b, 0) / confs.length) : null;
   const started = Date.parse(payload.startedAt || "");
   const submitted = Date.parse(payload.submittedAt || "") || Date.now();
-  const durationSec = Number.isFinite(started)
-    ? Math.max(0, Math.round((submitted - started) / 1000))
-    : 0;
-
-  const flags = [];
-  if (durationSec > 0 && durationSec < minSeconds) flags.push("fast");
-  if (trials.length >= 4) {
-    const allSameResp = trials.every((t) => t.response === trials[0].response);
-    const allSameConf = trials.every((t) => Number(t.confidence) === Number(trials[0].confidence));
-    if (allSameResp && allSameConf) flags.push("straightline");
-  }
-  if (payload.q11 === "yes") flags.push("outside_help");
+  const durationSec = Number.isFinite(started) ? Math.max(0, Math.round((submitted - started) / 1000)) : 0;
+  const flags = payload.q11 === "yes" ? "outside_help" : "";
 
   return {
     victim, q3, q4, q4Mean, q5, q5ReportedPolice,
     q5Barrier: victim ? (payload.q5barrier || null) : null,
-    byStim, debriefItems, detectionScore, unsureCount, meanConfidence,
-    durationSec, flags: flags.join(",")
+    byStim, debriefItems, detectionScore, unsureCount, meanConfidence, durationSec, flags
   };
 }
 
@@ -203,38 +141,19 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
-
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
 
     if (path.startsWith("/api/")) {
-      if (!env || !env.DB) {
-        return jsonResponse({ ok: false, error: "db_not_bound", message: "Database binding DB is missing." }, 500);
-      }
-
+      if (!env || !env.DB) return jsonResponse({ ok: false, error: "db_not_bound" }, 500);
       try {
         await ensureSchema(env.DB);
-
-        if (path === "/api/status" && request.method === "GET") {
-          const settings = await getSettings(env.DB);
-          const counts = await getGroupCounts(env.DB);
-          return jsonResponse({
-            ok: true, cap: settings.groupCap, counts,
-            full: { "18-24": counts["18-24"] >= settings.groupCap, "25-34": counts["25-34"] >= settings.groupCap }
-          });
-        }
 
         if (path === "/api/submit" && request.method === "POST") {
           const payload = await request.json();
           const ageGroup = String(payload.ageGroup || "");
           if (!VALID_GROUPS.has(ageGroup)) return jsonResponse({ ok: false, error: "invalid_age_group" }, 400);
 
-          const settings = await getSettings(env.DB);
-          const counts = await getGroupCounts(env.DB);
-          if (counts[ageGroup] >= settings.groupCap) return jsonResponse({ ok: false, error: "group_full" }, 409);
-
-          const scored = scoreSubmission(payload, settings.minSeconds);
+          const scored = scoreSubmission(payload);
           const pid = String(payload.participantId || crypto.randomUUID());
           const s1 = scored.byStim.S1 || {}, s2 = scored.byStim.S2 || {}, s3 = scored.byStim.S3 || {}, s4 = scored.byStim.S4 || {};
           const dev = payload.device || {};
@@ -258,7 +177,7 @@ export default {
               ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
           `).bind(
-            pid, String(payload.studyVersion || "v2.1"), String(payload.startedAt || ""), String(payload.submittedAt || new Date().toISOString()),
+            pid, String(payload.studyVersion || "v2.2"), String(payload.startedAt || ""), String(payload.submittedAt || new Date().toISOString()),
             ageGroup, String(payload.gender || ""), scored.victim, JSON.stringify(scored.q3),
             scored.q4.emotional ?? null, scored.q4.safety ?? null, scored.q4.trust ?? null, scored.q4.confidence ?? null, scored.q4Mean,
             JSON.stringify(scored.q5), scored.q5ReportedPolice, scored.q5Barrier,
@@ -282,31 +201,16 @@ export default {
 
         if (path.startsWith("/api/admin/")) {
           if (!isAuthorized(request, env)) return jsonResponse({ ok: false, error: "unauthorized" }, 401);
-
           if (path === "/api/admin/data" && request.method === "GET") {
-            const settings = await getSettings(env.DB);
             const { results } = await env.DB.prepare("SELECT * FROM responses ORDER BY submitted_at DESC").all();
-            return jsonResponse({ ok: true, settings, answerKey: ANSWER_KEY, responses: results || [] });
+            return jsonResponse({ ok: true, responses: results || [] });
           }
-
-          if (path === "/api/admin/settings" && request.method === "PUT") {
-            const body = await request.json().catch(() => ({}));
-            const cap = Math.max(1, Math.min(5000, Number(body.groupCap) || DEFAULT_GROUP_CAP));
-            const minSec = Math.max(0, Math.min(3600, Number(body.minSeconds) || DEFAULT_MIN_SECONDS));
-            await env.DB.batch([
-              env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('group_cap', ?)").bind(String(cap)),
-              env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('min_seconds', ?)").bind(String(minSec))
-            ]);
-            return jsonResponse({ ok: true, settings: { groupCap: cap, minSeconds: minSec } });
-          }
-
           if (path.startsWith("/api/admin/responses/") && request.method === "DELETE") {
             const id = decodeURIComponent(path.replace("/api/admin/responses/", ""));
             await env.DB.prepare("DELETE FROM responses WHERE participant_id = ?").bind(id).run();
             return jsonResponse({ ok: true, deleted: id });
           }
         }
-
         return jsonResponse({ ok: false, error: "not_found" }, 404);
       } catch (err) {
         return jsonResponse({ ok: false, error: "server_error", message: String(err.message || err) }, 500);

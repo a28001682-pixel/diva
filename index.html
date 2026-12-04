@@ -61,8 +61,9 @@
   .stim img{max-width:100%;max-height:62vh;display:block;user-select:none}
   .small{font-size:14px}
   .score{font-size:40px;font-weight:800;color:var(--navy);line-height:1.1}
-  .good{color:var(--ok);font-weight:700}
-  .bad{color:var(--err);font-weight:700}
+  .res-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border-radius:10px;background:#f8fafd;border:1px solid var(--border);margin-bottom:8px;flex-wrap:wrap}
+  .pill-ok{background:#dcfce7;color:var(--ok);font-weight:700;font-size:13px;padding:4px 11px;border-radius:999px}
+  .pill-bad{background:#fee2e2;color:var(--err);font-weight:700;font-size:13px;padding:4px 11px;border-radius:999px}
   .hidden{display:none}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 32px}
   @media (max-width:540px){
@@ -86,7 +87,7 @@
 <script>
 const CONFIG = {
   API_BASE: "",
-  STUDY_VERSION: "v2.1",
+  STUDY_VERSION: "v2.2",
   ESTIMATED_TIME: "8 to 12 minutes",
   RESEARCHER:  "Anushka Nag, a28001682@gmail.com",
   SUPERVISOR:  "Dr. Saba Rashid",
@@ -199,7 +200,7 @@ const C = {
   ],
   debrief: {
     thanks: "Thank you for taking part in DIVA.",
-    explain: "The four images you saw were research materials prepared for this study, including genuine, AI-generated, and manipulated content. The answers are shown below. It is common for people to find this task hard, and your score says nothing about your intelligence or your online safety habits.",
+    explain: "Your answers have been recorded. Below is your score for the four-image task.",
     support: "If any question reminded you of an unpleasant experience, support is available. If you are in India you can report cybercrime on the National Cybercrime Reporting Portal or call the national helpline. For emotional support you can contact a mental-health helpline."
   },
   resources: [
@@ -207,8 +208,7 @@ const C = {
     { name: "Cybercrime helpline (India)", detail: "Call 1930" },
     { name: "Tele-MANAS mental-health helpline (India)", detail: "Call 14416" }
   ],
-  exitUnder: "Thank you for your interest. This study is only for adults aged 18 to 34 years, so you are not eligible to take part. No answers have been saved.",
-  exitFull: "Thank you for your interest. The target number of responses for your age group has been reached, so we are no longer accepting new participants in this group. No answers have been saved."
+  exitUnder: "Thank you for your interest. This study is only for adults aged 18 to 34 years, so you are not eligible to take part. No answers have been saved."
 };
 
 const TRUTH_LABEL = { authentic: "Authentic", ai: "AI-generated", manipulated: "Manipulated or edited", unsure: "Unsure" };
@@ -216,19 +216,21 @@ const $app = document.getElementById("app");
 const $prog = document.getElementById("progress");
 function apiUrl(path) { return (CONFIG.API_BASE ? CONFIG.API_BASE.replace(/\/$/, "") : "") + path; }
 
-const S = {
-  id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
-  startedAt: new Date().toISOString(),
-  step: "home", trial: 0,
-  ageGroup: null, gender: null,
-  q3: [], q4: {}, q5: null, q5comfort: null,
-  trials: [], order: null,
-  q8: null, q9: null, q10: null, q11: null,
-  pageMs: {}, enteredAt: Date.now(), result: null
-};
-S.order = shuffle(CONFIG.STIMULI.map(s => s.id));
+function createFreshState() {
+  return {
+    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
+    startedAt: new Date().toISOString(),
+    step: "home", trial: 0,
+    ageGroup: null, gender: null,
+    q3: [], q4: {}, q5: null, q5comfort: null,
+    trials: [],
+    order: CONFIG.STIMULI.map(s => s.id),
+    q8: null, q9: null, q10: null, q11: null,
+    pageMs: {}, enteredAt: Date.now(), result: null
+  };
+}
+let S = createFreshState();
 
-function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function stim(id){ return CONFIG.STIMULI.find(s=>s.id===id); }
 function fill(t){ return t.replace("{RETENTION}",CONFIG.RETENTION).replace("{RESEARCHER}",CONFIG.RESEARCHER).replace("{SUPERVISOR}",CONFIG.SUPERVISOR).replace("{INSTITUTION}",CONFIG.INSTITUTION); }
 function isMobile(){ return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth < 700; }
@@ -302,7 +304,6 @@ function render(){ SCREENS[S.step](); }
 const SCREENS = {
   home(){
     setProgress(null);
-    const done = (()=>{ try{ return localStorage.getItem("diva_done")==="1"; }catch(e){ return false; } })();
     $app.innerHTML = `<div class="card">
       <h1>${C.title}</h1>
       <p class="muted">${C.subtitle}</p>
@@ -312,8 +313,7 @@ const SCREENS = {
         <p style="margin:0"><strong>Participation is voluntary and anonymous.</strong> You can leave at any time before you submit.</p>
       </div>
       <p>This study asks about online crime and deception, uses 1 to 5 star numerical ratings for psychological impact, reporting comfort, confidence, and trust, and asks you to classify four digital images as genuine, AI-generated, or edited.</p>
-      ${done?'<p class="err">It looks like this device has already been used to take part. Each person can take part once.</p>':""}
-      <div class="btns"><span></span><button class="primary" id="go" ${done?"disabled":""}>Participate</button></div>
+      <div class="btns"><span></span><button class="primary" id="go">Participate</button></div>
     </div>`;
     document.getElementById("go").onclick=()=>{ leave("home"); go("consent"); };
   },
@@ -339,19 +339,15 @@ const SCREENS = {
       <div class="err" id="err"></div>
       <div class="btns"><button class="secondary" id="back">Back</button><button class="primary" id="next">Continue</button></div></div>`;
     document.getElementById("back").onclick=()=>{ leave("demo"); go("consent"); };
-    document.getElementById("next").onclick=async()=>{
+    document.getElementById("next").onclick=()=>{
       const a=val("q1"), g=val("q2");
       if(!a||!g){ setErr("Please answer both questions."); return; }
       S.ageGroup=a; S.gender=g;
       if(a==="u18"||a==="o34"){ leave("demo"); go("exitUnder"); return; }
-      const btn=document.getElementById("next"); btn.disabled=true; btn.textContent="Checking quota...";
-      const full = await groupIsFull(a);
-      btn.disabled=false; btn.textContent="Continue";
-      leave("demo"); go(full ? "exitFull" : "cyber");
+      leave("demo"); go("cyber");
     };
   },
   exitUnder(){ setProgress(null); $app.innerHTML=`<div class="card"><h1>Thank you</h1><p>${C.exitUnder}</p></div>`; },
-  exitFull(){ setProgress(null); $app.innerHTML=`<div class="card"><h1>Thank you</h1><p>${C.exitFull}</p></div>`; },
   cyber(){
     setProgress(32);
     const isVictim = ()=> vals("q3").some(v=>C.q3.options.some(o=>o[0]===v));
@@ -449,27 +445,22 @@ const SCREENS = {
   debrief(){
     setProgress(100);
     const r=S.result;
-    const rows=r.items.map((it,i)=>`<div class="box"><p style="margin:0 0 4px"><strong>Image ${i+1}</strong> &nbsp;<span class="${it.correct?"good":"bad"}">${it.correct?"Correct":"Not correct"}</span></p><p class="small" style="margin:0 0 4px">Your answer: ${TRUTH_LABEL[it.yours]||it.yours}<br>Truth: <strong>${TRUTH_LABEL[it.truth]||it.truth}</strong></p>${it.why?`<p class="small muted" style="margin:0">${it.why}</p>`:""}</div>`).join("");
+    const rows=r.items.map((it,i)=>`<div class="res-row">
+      <div><strong>Image ${i+1}</strong><div class="small muted">Your answer: ${TRUTH_LABEL[it.yours]||it.yours}</div></div>
+      <span class="${it.correct?"pill-ok":"pill-bad"}">${it.correct?"Correct":"Not Correct"}</span>
+    </div>`).join("");
     $app.innerHTML=`<div class="card"><h1>${C.debrief.thanks}</h1>
       <p>${C.debrief.explain}</p>
       <div class="box"><div class="score">${r.score} / ${r.items.length}</div><div class="muted">items correctly classified</div></div>
       ${rows}
       <h2>Support and reporting</h2><p>${C.debrief.support}</p>
       <ul>${C.resources.map(x=>`<li><strong>${x.name}:</strong> ${x.url?`<a href="${x.url}" target="_blank" rel="noopener">${x.detail}</a>`:x.detail}</li>`).join("")}</ul>
-      <p class="muted small">Please do not share the answers with others who may take part, as this would affect the study. You can now close this page.</p></div>`;
+      <div class="btns"><button class="secondary" id="againBtn">Submit Another Response</button></div></div>`;
+    document.getElementById("againBtn").onclick=()=>{ S=createFreshState(); go("home"); };
   }
 };
 
 function missingImgSVG(n){ return `<svg viewBox="0 0 640 480" width="100%" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="480" fill="#1b263b"/><text x="320" y="235" fill="#fff" font-size="24" text-anchor="middle" font-family="sans-serif">Image ${n} failed to load</text></svg>`; }
-
-async function groupIsFull(group){
-  try {
-    const res = await fetch(apiUrl("/api/status"), { method: "GET" });
-    if (!res.ok) return false;
-    const j = await res.json();
-    return !!(j && j.full && j.full[group]);
-  } catch (e) { return false; }
-}
 
 function buildPayload(){
   return {
@@ -492,8 +483,7 @@ async function submit(){
   try {
     const res = await fetch(apiUrl("/api/submit"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const result = await res.json();
-    if (!result.ok) { if (result.error === "group_full") { go("exitFull"); return; } throw new Error(result.error || "server"); }
-    try { localStorage.setItem("diva_done", "1"); } catch (e) {}
+    if (!result.ok) throw new Error(result.error || "server");
     S.result = result; go("debrief");
   } catch (e) { console.error(e); go("error"); }
 }
