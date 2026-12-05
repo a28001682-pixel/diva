@@ -6,84 +6,136 @@
 <title>DIVA: Digital Identity Vulnerability and Authenticity</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --navy:#122442; --navy-dark:#0b172c; --teal:#0d7c86; --teal-bright:#1499a5;
-    --teal-light:#e6f6f7; --card:#ffffff; --ink:#1b2432; --muted:#5c687c;
-    --soft:#f1f5fb; --border:#dfe7f3; --star:#f59e0b; --star-empty:#d4dce8;
-    --err:#b91c1c; --ok:#157347; --wa:#25D366; --wa-dark:#1ebe5d;
+    --navy:#0f1f3d; --navy-deep:#081226; --teal:#0d8a94; --teal-bright:#14b8a6;
+    --indigo:#4f46e5; --cyan:#06b6d4; --teal-light:#e6f8f8;
+    --card:rgba(255,255,255,.92); --ink:#152033; --muted:#57657a;
+    --soft:#f1f6fc; --border:#dce6f4; --star:#f59e0b; --star-empty:#d3dce8;
+    --err:#dc2626; --ok:#059669; --wa:#25D366; --wa-dark:#1ebe5d;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{
-    margin:0; min-height:100vh; color:var(--ink);
-    background:radial-gradient(circle at 12% 10%, #dff0f5 0%, transparent 42%),
-               radial-gradient(circle at 88% 18%, #e5ecfa 0%, transparent 45%),
-               linear-gradient(170deg, #f3f7fc 0%, #f8fafd 55%, #eef6f7 100%);
+    margin:0; min-height:100vh; color:var(--ink); overflow-x:hidden;
+    background:linear-gradient(155deg,#e8f3fa 0%,#f5f8fd 48%,#e6f6f5 100%);
     font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    line-height:1.6; font-size:16px;
+    line-height:1.6; font-size:16px; position:relative;
   }
+
+  /* Animated Cyberpsychology Background Layer */
+  #bgCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.55}
+  .orb{position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:0;opacity:.38;animation:floatOrb 16s ease-in-out infinite alternate}
+  .orb-1{width:380px;height:380px;background:#38bdf8;top:-110px;left:-90px}
+  .orb-2{width:340px;height:340px;background:#2dd4bf;bottom:-90px;right:-80px;animation-delay:-6s}
+  .orb-3{width:260px;height:260px;background:#818cf8;top:42%;right:8%;opacity:.22;animation-delay:-11s}
+  @keyframes floatOrb{
+    0%{transform:translate(0,0) scale(1)}
+    50%{transform:translate(28px,22px) scale(1.08)}
+    100%{transform:translate(-18px,34px) scale(.96)}
+  }
+
+  /* Glassmorphic Header */
   header.top{
-    background:rgba(18,36,66,.94); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-    color:#fff; padding:14px 22px; display:flex; align-items:center; gap:16px;
-    position:sticky; top:0; z-index:20; box-shadow:0 4px 18px rgba(11,23,44,.16);
+    background:rgba(11,22,44,.86); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:#fff; padding:13px 22px; display:flex; align-items:center; gap:16px;
+    position:sticky; top:0; z-index:20; border-bottom:1px solid rgba(255,255,255,.1);
+    box-shadow:0 6px 24px rgba(8,18,38,.18);
   }
   .brand-wrap{display:flex;align-items:center;gap:10px}
-  .brand-dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,#5eead4,#38bdf8);box-shadow:0 0 10px rgba(94,234,212,.6)}
-  .brand{font-weight:800;letter-spacing:.16em;font-size:18px}
-  #progress{flex:1;height:7px;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden;visibility:hidden}
-  #progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5eead4,#38bdf8);border-radius:999px;transition:width .35s cubic-bezier(.4,0,.2,1)}
-  .admin-link{color:rgba(255,255,255,.9);text-decoration:none;font-size:13px;font-weight:600;padding:6px 13px;border:1px solid rgba(255,255,255,.28);border-radius:999px;white-space:nowrap;transition:all .15s}
-  .admin-link:hover{background:rgba(255,255,255,.15);color:#fff}
+  .brand-pulse{width:10px;height:10px;border-radius:50%;background:#2dd4bf;position:relative;box-shadow:0 0 12px #2dd4bf}
+  .brand-pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #2dd4bf;opacity:0;animation:ping 2.2s cubic-bezier(0,0,.2,1) infinite}
+  @keyframes ping{0%{transform:scale(.8);opacity:.8}100%{transform:scale(2.1);opacity:0}}
+  .brand{font-family:"Space Grotesk",sans-serif;font-weight:700;letter-spacing:.18em;font-size:19px}
+  #progress{flex:1;height:7px;background:rgba(255,255,255,.16);border-radius:999px;overflow:hidden;visibility:hidden}
+  #progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2dd4bf,#38bdf8,#818cf8);background-size:200% 100%;border-radius:999px;transition:width .4s cubic-bezier(.4,0,.2,1);animation:shimmerBar 3s linear infinite}
+  @keyframes shimmerBar{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+  .admin-link{color:rgba(255,255,255,.92);text-decoration:none;font-size:12.5px;font-weight:700;padding:6px 14px;border:1px solid rgba(255,255,255,.26);border-radius:999px;white-space:nowrap;transition:all .2s}
+  .admin-link:hover{background:rgba(45,212,191,.18);border-color:#5eead4;color:#fff}
 
-  main{max-width:740px;margin:0 auto;padding:28px 16px 64px}
+  main{max-width:750px;margin:0 auto;padding:30px 16px 68px;position:relative;z-index:2}
   .card{
-    background:var(--card); border-radius:22px; padding:32px 28px;
-    box-shadow:0 12px 34px rgba(18,36,66,.07), 0 2px 6px rgba(18,36,66,.04);
-    border:1px solid rgba(223,231,243,.9); position:relative; overflow:hidden;
-    animation:fadeUp .32s ease;
+    background:var(--card); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border-radius:24px; padding:34px 30px;
+    box-shadow:0 18px 45px rgba(15,31,61,.09), 0 2px 8px rgba(15,31,61,.04);
+    border:1px solid rgba(255,255,255,.85); position:relative; overflow:hidden;
+    animation:cardEnter .42s cubic-bezier(.16,1,.3,1);
   }
   .card::before{
     content:""; position:absolute; top:0; left:0; right:0; height:4px;
-    background:linear-gradient(90deg, var(--navy), var(--teal), #38bdf8);
+    background:linear-gradient(90deg,#0f1f3d,#0d8a94,#06b6d4,#6366f1);
+    background-size:220% 100%; animation:shimmerBar 6s linear infinite;
   }
-  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes cardEnter{
+    from{opacity:0;transform:translateY(16px) scale(.985)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+  }
+
+  /* Thematic Hero Emblem */
+  .hero-top{display:flex;align-items:center;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+  .emblem{
+    width:68px;height:68px;border-radius:18px;flex:none;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#0f1f3d,#134e6f);color:#5eead4;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 10px 24px rgba(15,31,61,.22);
+  }
+  .emblem::after{
+    content:"";position:absolute;left:0;right:0;height:2px;top:0;
+    background:linear-gradient(90deg,transparent,#5eead4,transparent);
+    box-shadow:0 0 10px #5eead4;
+    animation:scanLine 2.8s ease-in-out infinite;
+  }
+  @keyframes scanLine{0%,100%{top:8%;opacity:.3}50%{top:88%;opacity:1}}
 
   .study-badge{
-    display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700;
-    color:var(--teal); background:var(--teal-light); padding:5px 12px; border-radius:999px;
-    margin-bottom:14px; letter-spacing:.02em;
+    display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700;
+    color:var(--teal); background:rgba(13,138,148,.1); border:1px solid rgba(13,138,148,.22);
+    padding:5px 13px; border-radius:999px; margin-bottom:10px; letter-spacing:.03em; text-transform:uppercase;
   }
-  h1{font-size:26px;line-height:1.25;color:var(--navy);margin:0 0 10px;font-weight:800;letter-spacing:-.02em}
-  h2{font-size:18px;color:var(--navy);margin:24px 0 8px;font-weight:700}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:#10b981;animation:pulseDot 1.6s infinite}
+  @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+
+  h1{font-family:"Space Grotesk","Plus Jakarta Sans",sans-serif;font-size:27px;line-height:1.22;color:var(--navy);margin:0 0 8px;font-weight:700;letter-spacing:-.02em}
+  .grad-text{background:linear-gradient(135deg,#0f1f3d 10%,#0d8a94 60%,#4f46e5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  h2{font-family:"Space Grotesk","Plus Jakarta Sans",sans-serif;font-size:18px;color:var(--navy);margin:24px 0 8px;font-weight:700}
   p{margin:0 0 13px}
   .muted{color:var(--muted);font-size:14.5px}
 
-  .meta-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 20px}
-  .meta-pill{background:var(--soft);border:1px solid var(--border);border-radius:14px;padding:12px 14px;text-align:center}
+  .meta-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 22px}
+  .meta-pill{
+    background:linear-gradient(180deg,#f8fbff,#eef4fb); border:1px solid var(--border);
+    border-radius:16px; padding:14px 12px; text-align:center; transition:transform .2s,box-shadow .2s;
+  }
+  .meta-pill:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(15,31,61,.07)}
+  .meta-pill .mp-ico{font-size:20px;margin-bottom:4px;display:block}
   .meta-pill b{display:block;font-size:14px;color:var(--navy);margin-bottom:2px}
-  .meta-pill span{font-size:12.5px;color:var(--muted)}
+  .meta-pill span{font-size:12px;color:var(--muted)}
 
   .q{margin:0 0 26px}
-  .q .qid{display:inline-block;background:linear-gradient(135deg,var(--navy),#213f70);color:#fff;font-weight:700;font-size:11.5px;border-radius:7px;padding:2px 8px;margin-right:8px;vertical-align:1px;letter-spacing:.03em}
-  .q .qtext{font-weight:700;margin-bottom:11px;color:var(--navy-dark);font-size:16px}
-  .opt{display:flex;gap:12px;align-items:flex-start;padding:13px 15px;margin:0 0 9px;background:#f8fafd;border:1.5px solid var(--border);border-radius:13px;cursor:pointer;transition:all .16s ease}
-  .opt:hover{background:#f0f6fc;border-color:#b3c7e2;transform:translateY(-1px)}
+  .q .qid{display:inline-block;background:linear-gradient(135deg,var(--navy),#1e3a6e);color:#fff;font-weight:700;font-size:11.5px;border-radius:7px;padding:2px 9px;margin-right:8px;vertical-align:1px;letter-spacing:.04em}
+  .q .qtext{font-weight:700;margin-bottom:12px;color:var(--navy-deep);font-size:16px}
+  .opt{
+    display:flex; gap:12px; align-items:flex-start; padding:13px 16px; margin:0 0 9px;
+    background:#f8fbff; border:1.5px solid var(--border); border-radius:14px; cursor:pointer;
+    transition:all .18s cubic-bezier(.4,0,.2,1); position:relative;
+  }
+  .opt:hover{background:#eef5fc;border-color:#9fc0e6;transform:translateX(3px)}
   .opt input{margin-top:3px;width:19px;height:19px;flex:none;accent-color:var(--teal)}
-  .opt:has(input:checked){background:var(--teal-light);border-color:var(--teal);box-shadow:0 3px 10px rgba(13,124,134,.1)}
+  .opt:has(input:checked){background:var(--teal-light);border-color:var(--teal);box-shadow:0 4px 14px rgba(13,138,148,.14);transform:translateX(3px)}
 
   /* Interactive 1-5 Star Parameter Widget */
-  .star-card{background:#f9fbfe;border:1.5px solid var(--border);border-radius:15px;padding:16px 18px;margin-bottom:12px;transition:all .18s}
-  .star-card.rated{border-color:var(--teal);background:#f2fbfb;box-shadow:0 4px 12px rgba(13,124,134,.08)}
-  .star-title{font-weight:700;font-size:15px;margin-bottom:9px;color:var(--navy-dark)}
+  .star-card{background:#f8fbff;border:1.5px solid var(--border);border-radius:16px;padding:16px 18px;margin-bottom:12px;transition:all .2s}
+  .star-card.rated{border-color:var(--teal);background:linear-gradient(135deg,#f0fbfb,#f8fbff);box-shadow:0 6px 18px rgba(13,138,148,.1)}
+  .star-title{font-weight:700;font-size:15px;margin-bottom:9px;color:var(--navy-deep)}
   .star-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
   .stars{display:inline-flex;gap:7px;align-items:center}
-  .star-btn{background:none;border:0;padding:4px 2px;cursor:pointer;line-height:1;font-size:33px;color:var(--star-empty);transition:transform .14s,color .14s,filter .14s;border-radius:8px}
-  .star-btn:hover{transform:scale(1.16)}
-  .star-btn.active{color:var(--star);filter:drop-shadow(0 2px 5px rgba(245,158,11,.35))}
-  .star-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-  .star-readout{font-size:13.5px;font-weight:700;color:var(--navy);background:#fff;border:1px solid var(--border);padding:6px 13px;border-radius:999px;min-width:146px;text-align:center}
+  .star-btn{background:none;border:0;padding:4px 2px;cursor:pointer;line-height:1;font-size:34px;color:var(--star-empty);transition:transform .16s,color .16s,filter .16s;border-radius:8px}
+  .star-btn:hover{transform:scale(1.2) rotate(-5deg)}
+  .star-btn.active{color:var(--star);filter:drop-shadow(0 3px 8px rgba(245,158,11,.42))}
+  .star-btn.pop{animation:starPop .3s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes starPop{0%{transform:scale(.7)}60%{transform:scale(1.28)}100%{transform:scale(1)}}
+  .star-readout{font-size:13.5px;font-weight:700;color:var(--navy);background:#fff;border:1px solid var(--border);padding:6px 14px;border-radius:999px;min-width:150px;text-align:center}
   .star-readout.empty{color:var(--muted);font-weight:500}
   .star-anchors{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px;padding-top:7px;border-top:1px dashed var(--border)}
   .extra-pills{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
@@ -91,83 +143,187 @@
   .pill-btn:hover{border-color:var(--navy);color:var(--navy)}
   .pill-btn.selected{background:var(--navy);border-color:var(--navy);color:#fff}
 
+  /* Thematic Forensic Viewfinder Frame for Images */
+  .stim-wrap{position:relative;margin-bottom:22px;border-radius:18px;padding:6px;background:linear-gradient(135deg,#0f1f3d,#134e6f,#0f1f3d);box-shadow:0 14px 32px rgba(8,18,38,.2)}
+  .stim{background:#09111f;border-radius:14px;display:flex;align-items:center;justify-content:center;min-height:240px;overflow:hidden;position:relative}
+  .stim img{max-width:100%;max-height:60vh;display:block;user-select:none;animation:imgReveal .45s ease}
+  @keyframes imgReveal{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:scale(1)}}
+  .stim::after{
+    content:"";position:absolute;left:0;right:0;height:3px;top:-10%;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(45,212,191,.85),transparent);
+    box-shadow:0 0 14px rgba(45,212,191,.7);
+    animation:imageScan 2.2s ease-out 1;
+  }
+  @keyframes imageScan{0%{top:0%;opacity:.9}100%{top:105%;opacity:0}}
+  .corner{position:absolute;width:18px;height:18px;border:2.5px solid rgba(94,234,212,.75);pointer-events:none;z-index:2}
+  .c-tl{top:12px;left:12px;border-right:0;border-bottom:0;border-radius:4px 0 0 0}
+  .c-tr{top:12px;right:12px;border-left:0;border-bottom:0;border-radius:0 4px 0 0}
+  .c-bl{bottom:12px;left:12px;border-right:0;border-top:0;border-radius:0 0 0 4px}
+  .c-br{bottom:12px;right:12px;border-left:0;border-top:0;border-radius:0 0 4px 0}
+
   .btns{display:flex;gap:12px;justify-content:space-between;margin-top:28px;flex-wrap:wrap}
-  button.primary,button.secondary{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 26px;cursor:pointer;transition:all .16s}
-  .primary{background:linear-gradient(135deg,var(--teal),var(--teal-bright));color:#fff;box-shadow:0 6px 16px rgba(13,124,134,.24)}
-  .primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(13,124,134,.3)}
+  button.primary,button.secondary{font:inherit;font-weight:700;border:0;border-radius:13px;padding:13px 26px;cursor:pointer;transition:all .18s}
+  .primary{background:linear-gradient(135deg,#0d8a94,#06b6d4);color:#fff;box-shadow:0 8px 20px rgba(13,138,148,.28)}
+  .primary:hover{transform:translateY(-2px);box-shadow:0 11px 24px rgba(13,138,148,.36)}
   .primary:disabled{background:#9db8bb;box-shadow:none;cursor:not-allowed;transform:none}
   .secondary{background:var(--soft);color:var(--navy);border:1px solid var(--border)}
-  .secondary:hover{background:#e4ecf7}
+  .secondary:hover{background:#e2ecf8}
   .err{color:var(--err);font-size:14px;font-weight:600;margin-top:8px;min-height:1px}
-  .box{background:var(--soft);border-radius:14px;padding:16px 18px;margin:14px 0;border:1px solid var(--border)}
-  .stim{background:#0b1220;border-radius:16px;display:flex;align-items:center;justify-content:center;min-height:240px;margin-bottom:22px;overflow:hidden;border:1px solid var(--border);box-shadow:0 8px 22px rgba(11,18,32,.14)}
-  .stim img{max-width:100%;max-height:62vh;display:block;user-select:none}
-  .small{font-size:13.5px}
 
   /* Debrief / Thank You & WhatsApp Share */
   .thanks-hero{text-align:center;padding:8px 0 18px}
   .check-circle{
-    width:62px;height:62px;border-radius:50%;margin:0 auto 14px;
-    background:linear-gradient(135deg,#10b981,#0d7c86);color:#fff;
-    display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;
-    box-shadow:0 8px 22px rgba(16,185,129,.28);
+    width:68px;height:68px;border-radius:50%;margin:0 auto 16px;position:relative;
+    background:linear-gradient(135deg,#10b981,#0d8a94);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;
+    box-shadow:0 10px 26px rgba(16,185,129,.34); animation:starPop .5s cubic-bezier(.34,1.56,.64,1);
   }
   .score-banner{
-    background:linear-gradient(135deg,#122442,#183661);color:#fff;
-    border-radius:16px;padding:18px 22px;margin:16px 0 18px;
+    background:linear-gradient(135deg,#0f1f3d,#153b63,#0d6975);color:#fff;
+    border-radius:18px;padding:20px 24px;margin:16px 0 18px;
     display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+    box-shadow:0 10px 24px rgba(15,31,61,.18);
   }
-  .score-num{font-size:36px;font-weight:800;line-height:1}
-  .score-sub{font-size:13.5px;color:rgba(255,255,255,.8)}
-  .res-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;background:#f8fafd;border:1px solid var(--border);margin-bottom:9px;flex-wrap:wrap}
-  .pill-ok{background:#dcfce7;color:var(--ok);font-weight:700;font-size:12.5px;padding:4px 12px;border-radius:999px}
-  .pill-bad{background:#fee2e2;color:var(--err);font-weight:700;font-size:12.5px;padding:4px 12px;border-radius:999px}
+  .score-num{font-family:"Space Grotesk",sans-serif;font-size:40px;font-weight:700;line-height:1}
+  .score-sub{font-size:13px;color:rgba(255,255,255,.78);text-transform:uppercase;letter-spacing:.05em}
+  .res-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-radius:13px;background:#f8fbff;border:1px solid var(--border);margin-bottom:9px;flex-wrap:wrap}
+  .pill-ok{background:#dcfce7;color:var(--ok);font-weight:700;font-size:12.5px;padding:5px 13px;border-radius:999px}
+  .pill-bad{background:#fee2e2;color:var(--err);font-weight:700;font-size:12.5px;padding:5px 13px;border-radius:999px}
 
   .share-card{
-    background:linear-gradient(135deg,#ecfdf5 0%,#e7f6f7 100%);
-    border:1.5px solid #a7f3d0; border-radius:16px; padding:20px; margin:22px 0; text-align:center;
+    background:linear-gradient(135deg,#ecfdf5 0%,#e6f7f8 100%);
+    border:1.5px solid #99f6e4; border-radius:18px; padding:22px 20px; margin:22px 0; text-align:center;
+    box-shadow:0 8px 22px rgba(13,138,148,.08);
   }
-  .share-card h2{margin:0 0 6px;color:#065f46;font-size:18px}
-  .share-card p{margin:0 0 16px;color:#1e4d45;font-size:14.5px}
+  .share-card h2{margin:0 0 6px;color:#065f46;font-size:19px}
+  .share-card p{margin:0 0 16px;color:#1b4d45;font-size:14.5px}
   .share-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .wa-btn{
     display:inline-flex;align-items:center;justify-content:center;gap:9px;
-    background:var(--wa);color:#fff;text-decoration:none;font-weight:700;font-size:15px;
-    padding:12px 22px;border-radius:12px;box-shadow:0 6px 16px rgba(37,211,102,.28);transition:all .16s;
+    background:linear-gradient(135deg,#25D366,#16a34a);color:#fff;text-decoration:none;font-weight:700;font-size:15px;
+    padding:13px 24px;border-radius:13px;box-shadow:0 8px 20px rgba(37,211,102,.32);transition:all .18s;
   }
-  .wa-btn:hover{background:var(--wa-dark);transform:translateY(-1px)}
+  .wa-btn:hover{transform:translateY(-2px);box-shadow:0 11px 24px rgba(37,211,102,.4)}
   .copy-btn{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;
     background:#fff;color:var(--navy);border:1.5px solid #cbd5e1;font:inherit;font-weight:700;font-size:14.5px;
-    padding:12px 18px;border-radius:12px;cursor:pointer;transition:all .15s;
+    padding:13px 18px;border-radius:13px;cursor:pointer;transition:all .16s;
   }
   .copy-btn:hover{border-color:var(--navy);background:#f8fafc}
 
+  #confettiCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
   .hidden{display:none}
-  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 36px}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 38px;position:relative;z-index:2}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+    #bgCanvas{display:none}
+  }
   @media (max-width:560px){
     body{font-size:15.5px}
-    .card{padding:22px 16px;border-radius:18px}
+    .card{padding:22px 16px;border-radius:20px}
     h1{font-size:22px}
     .meta-pills{grid-template-columns:1fr}
-    .star-btn{font-size:29px}
+    .star-btn{font-size:30px}
     .btns button,.wa-btn,.copy-btn{width:100%}
   }
 </style>
 </head>
 <body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
 <header class="top">
-  <div class="brand-wrap"><span class="brand-dot"></span><div class="brand">DIVA</div></div>
+  <div class="brand-wrap"><span class="brand-pulse"></span><div class="brand">DIVA</div></div>
   <div id="progress"><i></i></div>
   <a class="admin-link" href="admin.html">Admin Panel</a>
 </header>
 <main id="app"></main>
-<footer>DIVA Cyberpsychology Study &middot; K.R. Mangalam University &middot; Voluntary &amp; Anonymous</footer>
+<footer>DIVA Cyberpsychology Study &middot; Voluntary &amp; Anonymous</footer>
 
 <script>
+/* ---------------- Subtle Animated Neural-Grid Background ---------------- */
+(function initBg(){
+  const cv = document.getElementById("bgCanvas");
+  if (!cv || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = cv.getContext("2d");
+  let w = 0, h = 0, pts = [];
+  function resize(){
+    w = cv.width = window.innerWidth;
+    h = cv.height = window.innerHeight;
+    const count = Math.min(34, Math.max(16, Math.floor((w * h) / 42000)));
+    pts = Array.from({ length: count }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
+      r: 1.8 + Math.random() * 1.8
+    }));
+  }
+  function tick(){
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      a.x += a.vx; a.y += a.vy;
+      if (a.x < 0 || a.x > w) a.vx *= -1;
+      if (a.y < 0 || a.y > h) a.vy *= -1;
+      ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(13,138,148,0.45)"; ctx.fill();
+      for (let j = i + 1; j < pts.length; j++) {
+        const b = pts[j], dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy);
+        if (d < 150) {
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(15,31,61,${(1 - d / 150) * 0.14})`;
+          ctx.lineWidth = 1; ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener("resize", resize);
+  resize(); tick();
+})();
+
+/* ---------------- Celebratory Confetti on Completion ---------------- */
+function fireConfetti(){
+  const cv = document.getElementById("confettiCanvas");
+  if (!cv || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = cv.getContext("2d");
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  const colors = ["#0d8a94","#2dd4bf","#38bdf8","#6366f1","#f59e0b","#10b981"];
+  const pieces = Array.from({ length: 65 }, () => ({
+    x: cv.width * (0.2 + Math.random() * 0.6), y: -20 - Math.random() * 120,
+    vx: (Math.random() - .5) * 4.5, vy: 2.5 + Math.random() * 4,
+    rot: Math.random() * 360, vr: (Math.random() - .5) * 8,
+    w: 7 + Math.random() * 5, h: 4 + Math.random() * 4,
+    c: colors[Math.floor(Math.random() * colors.length)], life: 1
+  }));
+  let frame = 0;
+  function step(){
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    let alive = false;
+    for (const p of pieces) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.rot += p.vr;
+      if (frame > 70) p.life -= 0.02;
+      if (p.life > 0 && p.y < cv.height + 30) {
+        alive = true;
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+    }
+    frame++;
+    if (alive && frame < 150) requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, cv.width, cv.height);
+  }
+  step();
+}
+
 const CONFIG = {
   API_BASE: "",
-  STUDY_VERSION: "v2.3",
+  STUDY_VERSION: "v2.4",
   ESTIMATED_TIME: "8–12 mins",
   RESEARCHER:  "Anushka Nag, a28001682@gmail.com",
   SUPERVISOR:  "Dr. Saba Rashid",
@@ -182,8 +338,8 @@ const CONFIG = {
 };
 
 const C = {
-  title: "DIVA: Digital Identity Vulnerability and Authenticity",
-  subtitle: "A cyberpsychology study exploring online experiences, digital trust, and human perception of authentic, manipulated, and AI-generated images.",
+  title: "Digital Identity Vulnerability & Authenticity",
+  subtitle: "A cyberpsychology study exploring online experiences, digital trust, and how well people distinguish real, manipulated, and AI-generated images.",
   consent: [
     { h: "What is this study about?", p: ["This study looks at how adults experience online crime and deception, what they do afterwards, and how well people can tell genuine digital content from AI-generated or edited content. It is a research project and not a test of your intelligence or ability."] },
     { h: "Who can take part?", p: ["Adults aged 18 to 34 years. If you are younger than 18 or older than 34, you are not eligible for this study. Thank you for your interest."] },
@@ -280,7 +436,7 @@ const C = {
   ],
   debrief: {
     thanks: "Thank You for Your Participation!",
-    note: "Your response has been recorded. Thank you sincerely for taking the time to contribute to this cyberpsychology research study at K.R. Mangalam University—your honest input helps build a better understanding of digital trust and online safety.",
+    note: "Your response has been recorded. Thank you sincerely for taking the time to contribute to this cyberpsychology research study—your honest input helps build a better understanding of digital trust and online safety.",
     support: "If any question reminded you of an unpleasant experience, support is available. If you are in India you can report cybercrime on the National Cybercrime Reporting Portal or call the national helpline. For emotional support you can contact a mental-health helpline."
   },
   resources: [
@@ -351,7 +507,13 @@ function wireStarWidgets(container, labelsByGroup, onSelect){
     starBtns.forEach(btn => btn.addEventListener("click", () => {
       const n = Number(btn.dataset.starVal);
       hidden.value = String(n); card.classList.add("rated");
-      starBtns.forEach(b => { const v = Number(b.dataset.starVal); b.classList.toggle("active", v <= n); b.setAttribute("aria-checked", v === n ? "true" : "false"); });
+      starBtns.forEach(b => {
+        const v = Number(b.dataset.starVal);
+        b.classList.toggle("active", v <= n);
+        b.setAttribute("aria-checked", v === n ? "true" : "false");
+        b.classList.remove("pop");
+        if (v <= n) { void b.offsetWidth; b.classList.add("pop"); }
+      });
       pillBtns.forEach(p => p.classList.remove("selected"));
       readout.classList.remove("empty"); readout.innerHTML = `${n} / 5 &middot; ${labels[n]}`;
       if (onSelect) onSelect(group, String(n));
@@ -378,23 +540,34 @@ function wireExclusive(name, exclusiveValues, onChange){
 }
 
 function leave(key){ S.pageMs[key]=(S.pageMs[key]||0)+(Date.now()-S.enteredAt); }
-function go(step){ S.step=step; S.enteredAt=Date.now(); window.scrollTo(0,0); render(); }
+function go(step){ S.step=step; S.enteredAt=Date.now(); window.scrollTo({top:0,behavior:"smooth"}); render(); }
 function render(){ SCREENS[S.step](); }
 
 const SCREENS = {
   home(){
     setProgress(null);
     $app.innerHTML = `<div class="card">
-      <div class="study-badge">&#10022; K.R. Mangalam University &middot; Cyberpsychology Research</div>
-      <h1>${C.title}</h1>
+      <div class="hero-top">
+        <div class="emblem" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <circle cx="12" cy="11" r="3"/>
+            <path d="M12 14v2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="study-badge"><span class="live-dot"></span> K.R. Mangalam University &middot; Cyberpsychology</div>
+          <h1><span class="grad-text">DIVA:</span> ${C.title}</h1>
+        </div>
+      </div>
       <p class="muted">${C.subtitle}</p>
       <div class="meta-pills">
-        <div class="meta-pill"><b>Ages 18–34</b><span>Two study groups</span></div>
-        <div class="meta-pill"><b>${CONFIG.ESTIMATED_TIME}</b><span>Quick &amp; interactive</span></div>
-        <div class="meta-pill"><b>100% Anonymous</b><span>Voluntary study</span></div>
+        <div class="meta-pill"><span class="mp-ico">&#128101;</span><b>Ages 18–34</b><span>Two study groups</span></div>
+        <div class="meta-pill"><span class="mp-ico">&#9201;</span><b>${CONFIG.ESTIMATED_TIME}</b><span>Interactive ratings</span></div>
+        <div class="meta-pill"><span class="mp-ico">&#128274;</span><b>100% Anonymous</b><span>Voluntary research</span></div>
       </div>
-      <p>You'll answer a short set of questions using 1–5 star ratings and examine four digital images to decide whether each is genuine, manipulated, or AI-generated.</p>
-      <div class="btns"><span></span><button class="primary" id="go">Start Study &rarr;</button></div>
+      <p>Rate your digital experiences on intuitive 1–5 star scales, then inspect four curated images in our authenticity viewfinder to decide whether each is genuine, manipulated, or AI-generated.</p>
+      <div class="btns"><span></span><button class="primary" id="go">Begin Study &rarr;</button></div>
     </div>`;
     document.getElementById("go").onclick=()=>{ leave("home"); go("consent"); };
   },
@@ -473,15 +646,19 @@ const SCREENS = {
   },
   mediaIntro(){
     setProgress(45);
-    $app.innerHTML=`<div class="card"><div class="study-badge">Visual Task &middot; 4 Images</div><h1>The Four-Item Image Task</h1>${C.mediaIntro.map(t=>`<p>${t}</p>`).join("")}
+    $app.innerHTML=`<div class="card"><div class="study-badge"><span class="live-dot"></span> Visual Authenticity Task &middot; 4 Images</div><h1>The Four-Item Image Task</h1>${C.mediaIntro.map(t=>`<p>${t}</p>`).join("")}
       <div class="btns"><span></span><button class="primary" id="next">Start Image Task &rarr;</button></div></div>`;
     document.getElementById("next").onclick=()=>{ leave("mediaIntro"); S.trial=0; go("trial"); };
   },
   trial(){
     const n=S.trial, total=S.order.length, st=stim(S.order[n]);
     setProgress(50 + (n/total)*30);
-    $app.innerHTML=`<div class="card"><div class="study-badge">Image ${n+1} of ${total}</div>
-      <div class="stim" id="stim"><img src="${st.src}" alt="Study image ${n+1} of ${total}" draggable="false"></div>
+    $app.innerHTML=`<div class="card"><div class="study-badge"><span class="live-dot"></span> Visual Inspection &middot; Image ${n+1} of ${total}</div>
+      <div class="stim-wrap">
+        <span class="corner c-tl"></span><span class="corner c-tr"></span>
+        <span class="corner c-bl"></span><span class="corner c-br"></span>
+        <div class="stim" id="stim"><img src="${st.src}" alt="Study image ${n+1} of ${total}" draggable="false"></div>
+      </div>
       <div class="q">${qhead(C.q6)}${radioGroup("q6",C.q6.options,null)}</div>
       <div class="q hidden" id="confBlock">${qhead(C.q7)}${starWidgetHTML("q7", "", C.q7.labels, null, null)}</div>
       <div class="err" id="err"></div>
@@ -507,7 +684,7 @@ const SCREENS = {
       <div class="q">${qhead(C.q10)}${starWidgetHTML("q10", "", C.q10.labels, S.q10, null)}</div>
       <div class="q">${qhead(C.q11)}${radioGroup("q11",C.q11.options,S.q11)}</div>
       <div class="err" id="err"></div>
-      <div class="btns"><span></span><button class="primary" id="next">Submit Study</button></div></div>`;
+      <div class="btns"><span></span><button class="primary" id="next">Submit Study &rarr;</button></div></div>`;
     wireStarWidgets($app, { q8: C.q8.labels, q9: C.q9.labels, q10: C.q10.labels });
     document.getElementById("next").onclick=()=>{
       const a=document.querySelector('input[name="q8"]').value, b=document.querySelector('input[name="q9"]').value;
@@ -517,7 +694,7 @@ const SCREENS = {
       leave("trust"); submit();
     };
   },
-  sending(){ setProgress(95); $app.innerHTML=`<div class="card"><h1>Submitting your response...</h1><p class="muted">Please wait a moment and do not close this page.</p></div>`; },
+  sending(){ setProgress(95); $app.innerHTML=`<div class="card" style="text-align:center;padding:44px 24px"><h1>Submitting Your Response...</h1><p class="muted">Encrypting and recording your anonymous answers. Please wait.</p></div>`; },
   error(){
     $app.innerHTML=`<div class="card"><h1>Something went wrong</h1><p>Your answers could not be sent to the server. Please check your internet connection and try again. Your answers are still kept on this page.</p>
       <div class="btns"><span></span><button class="primary" id="retry">Try Again</button></div></div>`;
@@ -527,7 +704,7 @@ const SCREENS = {
     setProgress(100);
     const r = S.result;
     const studyUrl = window.location.origin + window.location.pathname;
-    const waMessage = `Hi! I just took part in an interesting short cyberpsychology study (DIVA) on online experiences and spotting AI/edited images. If you're aged 18–34, please help out by filling it in too (takes ~8 mins, 100% anonymous): ${studyUrl}`;
+    const waMessage = `Hi! I just took part in an interesting short cyberpsychology study (DIVA) on online experiences and spotting AI/edited images. Please help out by filling it in too (takes ~8 mins, 100% anonymous): ${studyUrl}`;
     const waLink = "https://wa.me/?text=" + encodeURIComponent(waMessage);
 
     const rows = r.items.map((it,i)=>`<div class="res-row">
@@ -538,14 +715,14 @@ const SCREENS = {
     $app.innerHTML = `<div class="card">
       <div class="thanks-hero">
         <div class="check-circle">&#10003;</div>
-        <h1>${C.debrief.thanks}</h1>
+        <h1><span class="grad-text">${C.debrief.thanks}</span></h1>
         <p class="muted" style="max-width:560px;margin:0 auto">${C.debrief.note}</p>
       </div>
 
       <div class="score-banner">
         <div>
-          <div class="score-sub">Your 4-Image Task Result</div>
-          <div style="font-weight:700;font-size:15px;margin-top:2px">Items correctly classified</div>
+          <div class="score-sub">Your 4-Image Authenticity Result</div>
+          <div style="font-weight:700;font-size:15.5px;margin-top:3px">Items correctly classified</div>
         </div>
         <div class="score-num">${r.score} / ${r.items.length}</div>
       </div>
@@ -554,7 +731,7 @@ const SCREENS = {
 
       <div class="share-card">
         <h2>Help Support This Research!</h2>
-        <p>Know friends aged 18–34? Share this study on WhatsApp so more people can participate—every response makes a big difference.</p>
+        <p>Share this study with your friends on WhatsApp so more people can participate—every response makes a real difference.</p>
         <div class="share-actions">
           <a class="wa-btn" href="${waLink}" target="_blank" rel="noopener">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zm-8.46 18.3h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.89 9.87zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.65-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>
@@ -569,6 +746,8 @@ const SCREENS = {
       <ul>${C.resources.map(x=>`<li><strong>${x.name}:</strong> ${x.url?`<a href="${x.url}" target="_blank" rel="noopener">${x.detail}</a>`:x.detail}</li>`).join("")}</ul>
       <div class="btns"><button class="secondary" id="againBtn">Submit Another Response</button></div>
     </div>`;
+
+    fireConfetti();
 
     document.getElementById("copyLinkBtn").onclick = () => {
       const btn = document.getElementById("copyLinkBtn");
