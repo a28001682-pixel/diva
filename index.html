@@ -704,7 +704,19 @@ const SCREENS = {
     setProgress(100);
     const r = S.result;
     const studyUrl = window.location.origin + window.location.pathname;
-    const waMessage = `Hi! I just took part in an interesting short cyberpsychology study (DIVA) on online experiences and spotting AI/edited images. Please help out by filling it in too (takes ~8 mins, 100% anonymous): ${studyUrl}`;
+    const waMessage = `🧠 *Ever wondered how psychology shapes the way we think, perceive and behave in an increasingly digital world?*
+
+Can you tell the difference between real and AI-generated images? How safe do you feel online? And how do our digital experiences influence the way we think and trust?
+
+*I'm inviting you to be a part of DIVA – Digital Identity Vulnerability and Authenticity, a research study exploring the fascinating connection between human psychology, cyber experiences and AI-generated content.* If you're between 18–34 years old, your perspective matters!
+*Takes ~8 minutes.*
+*Completely anonymous responses.*
+
+No technical knowledge required — just your everyday experiences, perceptions and opinions.
+
+*Your digital world. Your perceptions. Take part in the study. Your response could make a difference to this research. I'd really appreciate your participation!🌷*
+
+${studyUrl}`;
     const waLink = "https://wa.me/?text=" + encodeURIComponent(waMessage);
 
     const rows = r.items.map((it,i)=>`<div class="res-row">
