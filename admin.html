@@ -80,6 +80,54 @@
   .qa-a{font-weight:600;color:var(--navy);text-align:right}
   .toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none;z-index:60}
   .hidden{display:none !important}
+  header{column-gap:16px;row-gap:9px}
+  .mode-strip{flex:1 0 100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #ffffff30;padding-top:10px;font-size:13px}
+  .mode-pill{background:#ccf3ea;color:#0b574f;padding:4px 11px;font-weight:750;border-radius:20px;white-space:nowrap}
+  .mode-strip.preview .mode-pill{background:#ffdf9a;color:#603800}
+  .mode-strip.preview #modeButton{background:#ffdf9a;color:#513300}
+  #modeInfo{flex:1;line-height:1.4}
+  #modeButton{white-space:nowrap}
+  button:disabled{opacity:.6;cursor:default}
+  .card,.filters,.chart-box,.split-card{min-width:0}
+  .qa-section{overflow:auto}
+  .qa-row{overflow-wrap:anywhere}
+  .print-note{display:none}
+  .tbl-wrap th:last-child,.tbl-wrap td:last-child{position:sticky;right:0;box-shadow:-1px 0 var(--border)}
+  .tbl-wrap td:last-child{background:var(--card)}
+  .tbl-wrap th:last-child{z-index:1}
+  .tbl-wrap tr:hover td:last-child{background:#f9fbfe}
+  @media(min-width:701px){
+    .kpi:last-child .k-val{font-size:21px;line-height:1.47}
+    .tbl-wrap th,.tbl-wrap td{padding:10px 8px}
+  }
+  @media(max-width:700px){
+    .tbl-wrap td:last-child{white-space:normal;padding:6px}
+    .tbl-wrap td:last-child button{width:72px;padding:6px;display:block}
+    .tbl-wrap td:last-child button+button{margin-top:4px}
+    header{padding:10px 12px}.brand{font-size:16px}.badge{font-size:10px}
+    .top-actions{gap:6px}.top-link,.top-actions button{padding:6px 9px;font-size:12px}
+    .mode-strip{gap:6px;font-size:12px;padding-top:8px}
+    #modeInfo{flex:1 1 100%;order:3}
+    #modeButton{margin-left:auto}
+    main{padding:14px 10px 36px}.card{padding:14px;margin-bottom:14px}
+    .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .kpi{padding:12px 9px}.kpi .k-val{font-size:clamp(15px,4.8vw,23px)}
+    .kpi .k-sub{font-size:11px}.kpi .k-lbl{font-size:10.5px}
+    .filters select,.filters input{max-width:100%;flex:1 1 135px}
+    .export-btns{display:grid;grid-template-columns:1fr 1fr;width:100%}
+    .export-btns button{font-size:13px;padding:10px 6px}
+    .nav-tab{flex:1;font-size:13px;padding:9px 5px}
+    .charts-grid,.split-grid{grid-template-columns:minmax(0,1fr)}
+    .modal{padding:14px}.modal-bg{padding:8px}
+  }
+  @media print{
+    header,.toast,.export-btns,.filters,.nav-tabs,.modal-bg{display:none!important}
+    body.testing .print-note{display:block;font-weight:bold;padding:8px;border:2px solid #132544;margin:0 0 10px}
+    body.testing::after{content:"DIVA TEST MODE  /  SIMULATION";position:fixed;right:0;bottom:0;background:white;font-size:11px;font-weight:bold}
+    .tbl-wrap{overflow:visible}td,th{font-size:7pt;white-space:normal;padding:3px}
+    td:last-child,th:last-child{display:none}
+    main{padding:0}
+  }
 </style>
 </head>
 <body>
@@ -89,6 +137,11 @@
     <a class="top-link" href="index.html">Participant Site</a>
     <button class="btn-soft btn-sm hidden" id="refreshBtn">Refresh</button>
     <button class="btn-soft btn-sm hidden" id="logoutBtn">Log Out</button>
+  </div>
+  <div id="modeStrip" class="mode-strip hidden">
+    <span class="mode-pill" id="modeName">Live mode</span>
+    <span id="modeInfo" role="status"></span>
+    <button type="button" class="btn-soft btn-sm" id="modeButton" disabled>Preview 102 records</button>
   </div>
 </header>
 
@@ -105,6 +158,7 @@
   </section>
 
   <section id="dashView" class="hidden">
+    <div id="printNote" class="print-note"></div>
     <div class="card">
       <div class="toolbar" style="margin-bottom:0">
         <div>
@@ -121,7 +175,7 @@
     </div>
 
     <div class="nav-tabs">
-      <button type="button" class="nav-tab active" data-tab="responses">Recorded Responses (<span id="tabCount">0</span>)</button>
+      <button type="button" class="nav-tab active" data-tab="responses"><span id="tabLabel">Recorded Responses</span> (<span id="tabCount">0</span>)</button>
       <button type="button" class="nav-tab" data-tab="overview">Summary &amp; Charts</button>
     </div>
 
@@ -129,7 +183,7 @@
       <div class="kpi-grid" id="kpiGrid"></div>
       <div class="card">
         <div class="toolbar">
-          <h2 style="margin:0">All Recorded Answers (<span id="rowCount">0</span>)</h2>
+          <h2 style="margin:0"><span id="tableTitle">All Recorded Answers</span> (<span id="rowCount">0</span>)</h2>
           <div class="filters">
             <input type="text" id="fSearch" placeholder="Search ID or gender..." style="width:170px">
             <select id="fGroup"><option value="all">All Age Groups</option><option value="18-24">18–24 years</option><option value="25-34">25–34 years</option></select>
@@ -168,7 +222,7 @@
 <div class="modal-bg" id="detailModal">
   <div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div><h2 style="margin:0">Complete Participant Answer Sheet</h2><div class="muted" id="detailSub"></div></div>
+      <div><h2 style="margin:0" id="detailTitle">Complete Participant Answer Sheet</h2><div class="muted" id="detailSub"></div></div>
       <button class="btn-soft btn-sm" id="closeDetailBtn">Close</button>
     </div>
     <div id="detailContent"></div>
@@ -189,7 +243,9 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const STATE = { token: "", responses: [], filtered: [], charts: {}, pendingDeleteId: null, activeTab: "responses" };
+const TEST_TOTAL = 102;
+const el = id => document.getElementById(id);
+const STATE = { token: "", live: [], preview: false, busy: false, session: 0, responses: [], filtered: [], charts: {}, pendingDeleteId: null, activeTab: "responses" };
 const Q3_LABELS = { phishing:"Phishing / fraudulent links", finfraud:"Online financial fraud", fakeprofile:"Fake profile / impersonation", stalking:"Cyberstalking / harassment", idtheft:"Identity theft", deepfake:"AI impersonation / deepfake", otherfraud:"Other online fraud", never:"Never experienced cybercrime", pnd:"Prefer not to disclose" };
 const ANS_LABELS = { authentic:"Authentic", ai:"AI-generated", manipulated:"Manipulated / edited", unsure:"Unsure" };
 
@@ -199,7 +255,101 @@ function esc(s){ return String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","
 function fmtStar(v){ return (v != null && v !== "" && Number.isFinite(Number(v))) ? `<span class="star-val">${v} &#9733;</span>` : "—"; }
 function fmtDate(iso){ if(!iso) return "—"; const d=new Date(iso); return isNaN(d) ? esc(iso.slice(0,16)) : d.toLocaleString(undefined,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}); }
 
+// Test rows exist only in this tab. Copy selected answers, never IDs, session data or timestamps.
+function previewRows(live) {
+  const result = live.slice();
+  if (!live.length) return result;
+  const ids = new Set(live.map(r => r.participant_id));
+  const fields = EXPORT_COLS.filter(k => !["participant_id","submitted_at","duration_sec"].includes(k));
+  let seed = 72931, serial = 0;
+  // Shuffle each cycle without replacement. No selection by scores or outcomes.
+  while (result.length < TEST_TOTAL) {
+    const deck = live.slice();
+    for (let i = deck.length - 1; i > 0; i--) {
+      seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+      const j = Math.floor((seed / 4294967296) * (i + 1));
+      [deck[i],deck[j]] = [deck[j],deck[i]];
+    }
+    for (const source of deck) {
+      let id;
+      do { id = "TEST-" + String(++serial).padStart(3,"0"); } while (ids.has(id));
+      ids.add(id);
+      const copy = { participant_id:id, submitted_at:null, duration_sec:null, isTestCopy:true };
+      for (const key of fields) copy[key] = source[key] ?? null;
+      result.push(copy);
+      if (result.length >= TEST_TOTAL) break;
+    }
+  }
+  return result;
+}
+function testNotice(rows){
+  const copies=rows.filter(r => r.isTestCopy).length;
+  return `TEST MODE | ${rows.length-copies} live + ${copies} simulated | For testing only`;
+}
+function updateMode(){
+  const test = STATE.preview, n = STATE.live.length;
+  const eligible = n > 0 && n < TEST_TOTAL;
+  document.body.classList.toggle("testing",test);
+  el("modeStrip").classList.toggle("preview",test);
+  el("modeName").textContent = test ? "Test mode" : "Live mode";
+  el("modeInfo").textContent = test
+    ? `${n} live + ${STATE.responses.length-n} simulated copies · Read only`
+    : (!n ? "Preview needs at least one live record." : n>=TEST_TOTAL ?
+       `${n} live records · Preview target reached` :
+       `${n} live · Preview adds ${TEST_TOTAL-n} simulated copies locally.`);
+  el("modeButton").textContent = test ? "Reset to live" : "Preview 102 records";
+  el("modeButton").disabled = STATE.busy || (!test && !eligible);
+  el("refreshBtn").disabled = STATE.busy || test;
+  el("refreshBtn").classList.toggle("hidden",test || !STATE.token);
+  el("tabLabel").textContent = test ? "Preview Records" : "Recorded Responses";
+  el("tableTitle").textContent = test ? "Preview Answers" : "All Recorded Answers";
+  el("detailTitle").textContent = test ? "Test Mode · Answer Sheet" : "Complete Participant Answer Sheet";
+  el("printNote").textContent = test ? testNotice(STATE.filtered) : "";
+  document.title = test ? "DIVA Test Mode — Simulated Preview" : "DIVA Admin Panel — Research Dashboard";
+}
+function resetFilters(){
+  el("fSearch").value = "";
+  el("fGroup").value = el("fVictim").value = "all";
+}
+function closeDialogs(){
+  STATE.pendingDeleteId = null;
+  el("deleteModal").classList.remove("open");
+  el("detailModal").classList.remove("open");
+  el("detailContent").replaceChildren();
+  el("detailSub").textContent = "";
+}
+function togglePreview(){
+  if (!STATE.token || STATE.busy) return;
+  if (!STATE.preview && (!STATE.live.length || STATE.live.length >= TEST_TOTAL)) return;
+  closeDialogs();
+  resetFilters();
+  STATE.preview = !STATE.preview;
+  STATE.responses = STATE.preview ? previewRows(STATE.live) : STATE.live;
+  el("toast").style.display="none";
+  renderDashboard();
+}
+function logout(){
+  STATE.session++;
+  STATE.token = ""; STATE.preview = STATE.busy = false;
+  STATE.live = []; STATE.responses = []; STATE.filtered = [];
+  STATE.activeTab = "responses";
+  closeDialogs(); resetFilters();
+  Object.values(STATE.charts).forEach(c=>c.destroy()); STATE.charts={};
+  for (const id of ["respBody","kpiGrid","groupGrid","printNote"]) el(id).replaceChildren();
+  el("tabCount").textContent = el("rowCount").textContent = "0";
+  el("pwInput").value = "";
+  el("toast").style.display="none";
+  document.querySelectorAll(".nav-tab").forEach(t=>t.classList.toggle("active",t.dataset.tab==="responses"));
+  el("tabOverview").classList.add("hidden");
+  el("tabResponses").classList.remove("hidden");
+  for(const id of ["dashView","modeStrip","logoutBtn","refreshBtn"]) el(id).classList.add("hidden");
+  el("loginView").classList.remove("hidden");
+  updateMode();
+  el("pwInput").focus();
+}
+
 async function loginLive(){
+  if (el("loginBtn").disabled) return;
   const err = document.getElementById("loginErr"), btn = document.getElementById("loginBtn");
   err.textContent = ""; STATE.token = document.getElementById("pwInput").value;
   if (!STATE.token) { err.textContent = "Please enter your admin password."; return; }
@@ -210,17 +360,29 @@ async function loginLive(){
     if (!res.ok || !j.ok) { err.textContent = res.status === 401 ? "Incorrect admin password." : "Unable to sign in right now."; return; }
     document.getElementById("loginView").classList.add("hidden"); document.getElementById("dashView").classList.remove("hidden");
     document.getElementById("refreshBtn").classList.remove("hidden"); document.getElementById("logoutBtn").classList.remove("hidden");
+    el("pwInput").value="";
     await loadData();
   } catch (e) { err.textContent = "Could not connect to the server. Please try again."; }
   finally { btn.disabled = false; btn.textContent = "Sign In"; }
 }
 
 async function loadData(){
+  if (!STATE.token || STATE.preview || STATE.busy) return;
+  const session = STATE.session;
+  STATE.busy = true;
+  updateMode();
   try {
-    const res = await fetch("/api/admin/data", { headers: { "Authorization": "Bearer " + STATE.token } });
-    const j = await res.json(); if (!res.ok || !j.ok) throw new Error("auth");
-    STATE.responses = j.responses || []; renderDashboard(); showToast("Loaded " + STATE.responses.length + " responses");
-  } catch (e) { showToast("Error loading responses"); }
+    const res = await fetch("/api/admin/data", { cache:"no-store", headers: { "Authorization": "Bearer " + STATE.token } });
+    const j = await res.json();
+    if (session !== STATE.session) return;
+    if (!res.ok || !j.ok || !Array.isArray(j.responses)) throw new Error("load");
+    STATE.live = j.responses;
+    STATE.responses = STATE.live;
+    el("modeStrip").classList.remove("hidden");
+    renderDashboard();
+    showToast("Loaded " + STATE.live.length + " responses");
+  } catch (e) { if (session === STATE.session) showToast("Error loading responses. Try Refresh."); }
+  finally { if (session === STATE.session) { STATE.busy = false; updateMode(); } }
 }
 
 function applyFilters(){
@@ -235,14 +397,15 @@ function applyFilters(){
 
 function renderDashboard(){
   applyFilters();
+  updateMode();
   const all=STATE.responses, rows=STATE.filtered, g1=all.filter(r=>r.age_group==="18-24"), g2=all.filter(r=>r.age_group==="25-34");
   const victims=all.filter(r=>Number(r.victim)===1), imp=victims.map(r=>r.q4_mean).filter(x=>x!=null);
   document.getElementById("tabCount").textContent = all.length;
   document.getElementById("kpiGrid").innerHTML = [
-    { l: "Total Responses", v: all.length, s: `${g1.length} (18–24) · ${g2.length} (25–34)` },
-    { l: "Avg Image Score", v: `${avg(all.map(r=>r.detection_score)).toFixed(2)} / 4`, s: `${(avg(all.map(r=>r.detection_score))/4*100).toFixed(0)}% overall accuracy` },
+    { l: STATE.preview ? "Preview Records" : "Total Responses", v: all.length, s: `${g1.length} (18–24) · ${g2.length} (25–34)` },
+    { l: "Avg Image Score", v: `${avg(all.map(r=>r.detection_score)).toFixed(2)} / 4`, s: `${(avg(all.map(r=>r.detection_score))/4*100).toFixed(1)}% overall accuracy` },
     { l: "Avg Confidence", v: `${avg(all.map(r=>r.mean_confidence)).toFixed(2)} ★`, s: "Q7 star rating (1–5)" },
-    { l: "Cybercrime Victims", v: `${all.length ? Math.round(victims.length/all.length*100) : 0}%`, s: `${victims.length} of ${all.length} participants` },
+    { l: "Cybercrime Victims", v: `${all.length ? Math.round(victims.length/all.length*100) : 0}%`, s: `${victims.length} of ${all.length} ${STATE.preview?"records":"participants"}` },
     { l: "Avg Impact (Q4)", v: imp.length ? `${avg(imp).toFixed(2)} ★` : "—", s: "Among victims (1–5)" },
     { l: "Trust / Verify", v: `${avg(all.map(r=>r.q8_trust)).toFixed(1)}★ / ${avg(all.map(r=>r.q9_verify)).toFixed(1)}★`, s: "Q8 trust · Q9 verify" }
   ].map(k => `<div class="kpi"><div class="k-lbl">${k.l}</div><div class="k-val">${k.v}</div><div class="k-sub">${k.s}</div></div>`).join("");
@@ -262,7 +425,7 @@ function renderCharts(all, g1, g2){
   STATE.charts.items = new Chart(document.getElementById("chartItems"), { type: "bar", data: { labels: ["S1 (Authentic)", "S2 (Manipulated)", "S3 (Authentic)", "S4 (AI)"], datasets: [{ label: "% Correct", data: itemAcc, backgroundColor: ["#157347","#6366f1","#0e7c86","#d97706"], borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } } });
   const cyberCounts = { phishing:0, finfraud:0, fakeprofile:0, stalking:0, idtheft:0, deepfake:0, otherfraud:0 };
   all.forEach(r => { try { JSON.parse(r.q3_json || "[]").forEach(k => { if (k in cyberCounts) cyberCounts[k]++; }); } catch (e) {} });
-  STATE.charts.cyber = new Chart(document.getElementById("chartCyber"), { type: "bar", data: { labels: ["Phishing","Fin Fraud","Fake Profile","Stalking","ID Theft","Deepfake","Other"], datasets: [{ label: "Participants", data: Object.values(cyberCounts), backgroundColor: "#132544", borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
+  STATE.charts.cyber = new Chart(document.getElementById("chartCyber"), { type: "bar", data: { labels: ["Phishing","Fin Fraud","Fake Profile","Stalking","ID Theft","Deepfake","Other"], datasets: [{ label: STATE.preview ? "Records" : "Participants", data: Object.values(cyberCounts), backgroundColor: "#132544", borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
 }
 
 function renderTable(rows){
@@ -277,7 +440,7 @@ function renderTable(rows){
       <td>${fmtStar(r.mean_confidence)}</td><td>${fmtStar(r.q8_trust)}</td><td>${fmtStar(r.q9_verify)}</td><td>${fmtStar(r.q10_reason)}</td>
       <td>${Number(r.victim)===1 ? '<span class="tag tag-ok">Yes</span>' : '<span class="tag tag-no">No</span>'}</td>
       <td>${fmtStar(r.q4_mean)}</td><td>${rep}</td>
-      <td><button class="btn-soft btn-sm" data-view="${esc(r.participant_id)}">View All</button> <button class="btn-danger btn-sm" data-del="${esc(r.participant_id)}">Del</button></td>
+      <td><button class="btn-soft btn-sm" data-view="${esc(r.participant_id)}">View All</button> ${STATE.preview ? "" : `<button class="btn-danger btn-sm" data-del="${esc(r.participant_id)}">Del</button>`}</td>
     </tr>`;
   }).join("");
   tbody.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.view)));
@@ -291,7 +454,7 @@ function openDetail(id){
   try { q5 = JSON.parse(r.q5_json || "[]"); } catch (e) {}
   const q3Text = q3.map(k => Q3_LABELS[k] || k).join(", ") || "—";
   const q5Text = q5.includes("yes") ? "Yes, formally reported" : q5.includes("no") ? "No, did not report" : (q5.join(", ") || "N/A");
-  document.getElementById("detailSub").textContent = `ID: ${r.participant_id.slice(0,12)} · Submitted: ${fmtDate(r.submitted_at)}`;
+  document.getElementById("detailSub").textContent = r.isTestCopy ? `ID: ${r.participant_id} · Simulated copy · No submission` : `ID: ${r.participant_id.slice(0,12)} · Submitted: ${fmtDate(r.submitted_at)}`;
   document.getElementById("detailContent").innerHTML = `
     <div class="qa-section"><h3>Demographics (Q1–Q2)</h3>
       <div class="qa-row"><span class="qa-q">Q1. Age Group</span><span class="qa-a">${esc(r.age_group)} years</span></div>
@@ -319,36 +482,86 @@ function openDetail(id){
       <div class="qa-row"><span class="qa-q">Q9. Frequency of Checking Content</span><span class="qa-a">${fmtStar(r.q9_verify)}</span></div>
       <div class="qa-row"><span class="qa-q">Q10. Self-Confidence Spotting AI/Edits</span><span class="qa-a">${fmtStar(r.q10_reason)}</span></div>
       <div class="qa-row"><span class="qa-q">Q11. Used Outside Help?</span><span class="qa-a">${r.q11_outside_help === "yes" ? "Yes" : "No"}</span></div>
-      <div class="qa-row"><span class="qa-q">Completion Time</span><span class="qa-a">${r.duration_sec ?? "—"} seconds</span></div>
+      <div class="qa-row"><span class="qa-q">Completion Time</span><span class="qa-a">${r.duration_sec == null ? "—" : esc(r.duration_sec) + " seconds"}</span></div>
     </div>`;
   document.getElementById("detailModal").classList.add("open");
 }
 
-function openDelete(id){ STATE.pendingDeleteId = id; document.getElementById("deleteMsg").textContent = `Permanently delete this response (${id.slice(0,10)})? This cannot be undone.`; document.getElementById("deleteModal").classList.add("open"); }
+function openDelete(id){ if (STATE.preview || STATE.busy) return; STATE.pendingDeleteId = id; document.getElementById("deleteMsg").textContent = `Permanently delete this response (${id.slice(0,10)})? This cannot be undone.`; document.getElementById("deleteModal").classList.add("open"); }
 async function confirmDelete(){
-  const id = STATE.pendingDeleteId; document.getElementById("deleteModal").classList.remove("open"); if (!id) return;
+  if (STATE.preview || STATE.busy || !STATE.token) return;
+  const id = STATE.pendingDeleteId; document.getElementById("deleteModal").classList.remove("open"); if (!id || !STATE.live.some(r=>r.participant_id===id)) return;
+  const session = STATE.session;
+  STATE.pendingDeleteId = null;
+  STATE.busy = true; updateMode();
   try {
     const res = await fetch("/api/admin/responses/" + encodeURIComponent(id), { method: "DELETE", headers: { "Authorization": "Bearer " + STATE.token } });
     if (!res.ok) throw new Error("delete_failed");
-    STATE.responses = STATE.responses.filter(r => r.participant_id !== id); renderDashboard(); showToast("Response deleted");
-  } catch (e) { showToast("Could not delete response"); }
+    if (session !== STATE.session) return;
+    STATE.live = STATE.live.filter(r => r.participant_id !== id);
+    STATE.responses = STATE.live; renderDashboard(); showToast("Response deleted");
+  } catch (e) { if (session === STATE.session) showToast("Could not delete response"); }
+  finally { if (session === STATE.session) { STATE.busy = false; updateMode(); } }
 }
 
 const EXPORT_COLS = ["participant_id","submitted_at","age_group","gender","victim","q3_json","q4_emotional","q4_safety","q4_trust","q4_confidence","q4_mean","q5_json","q5_reported_police","q5_barrier","s1_resp","s1_conf","s1_correct","s2_resp","s2_conf","s2_correct","s3_resp","s3_conf","s3_correct","s4_resp","s4_conf","s4_correct","detection_score","unsure_count","mean_confidence","q8_trust","q9_verify","q10_reason","q11_outside_help","duration_sec"];
 function downloadBlob(content, mime, filename){ const blob=new Blob([content],{type:mime}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},250); }
-function exportCSV(){ const rows=STATE.filtered; downloadBlob([EXPORT_COLS.join(","),...rows.map(r=>EXPORT_COLS.map(c=>`"${String(r[c]??"").replace(/"/g,'""')}"`).join(","))].join("\r\n"),"text/csv;charset=utf-8",`DIVA_dataset_${new Date().toISOString().slice(0,10)}.csv`); showToast("CSV downloaded ("+rows.length+" rows)"); }
-function exportJSON(){ const rows=STATE.filtered; downloadBlob(JSON.stringify({exportedAt:new Date().toISOString(),count:rows.length,responses:rows},null,2),"application/json",`DIVA_dataset_${new Date().toISOString().slice(0,10)}.json`); showToast("JSON downloaded ("+rows.length+" rows)"); }
-function exportExcel(){ const rows=STATE.filtered; const h="<tr>"+EXPORT_COLS.map(c=>`<th style="background:#132544;color:#fff">${esc(c)}</th>`).join("")+"</tr>"; const b=rows.map(r=>"<tr>"+EXPORT_COLS.map(c=>`<td>${esc(r[c]??"")}</td>`).join("")+"</tr>").join(""); downloadBlob(`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">${h}${b}</table></body></html>`,"application/vnd.ms-excel;charset=utf-8",`DIVA_dataset_${new Date().toISOString().slice(0,10)}.xls`); showToast("Excel downloaded ("+rows.length+" rows)"); }
+function exportName(ext) {
+  const prefix = STATE.preview ? "DIVA_TEST_SIMULATION" : (ext==="pdf" ? "DIVA_Report" : "DIVA_dataset");
+  return `${prefix}_${new Date().toISOString().slice(0,10)}.${ext}`;
+}
+function exportTable(){
+  const cols = STATE.preview ? ["test_mode","record_source",...EXPORT_COLS] : EXPORT_COLS;
+  const data = STATE.filtered.map(r=>{
+    const values = EXPORT_COLS.map(k=>r[k]??"");
+    return STATE.preview ? ["TEST ONLY",r.isTestCopy?"simulated":"live",...values] : values;
+  });
+  return {cols,data};
+}
+function exportCSV(){
+  const {cols,data}=exportTable();
+  const csv = [cols.join(","),...data.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","))].join("\r\n");
+  downloadBlob(csv,"text/csv;charset=utf-8",exportName("csv"));
+  showToast("CSV downloaded ("+data.length+" rows)");
+}
+function exportJSON(){
+  const rows=STATE.filtered;
+  const payload={exportedAt:new Date().toISOString(),count:rows.length,responses:rows};
+  if (STATE.preview) {
+    payload.mode="TEST ONLY";
+    payload.notice=testNotice(rows);
+    payload.responses=rows.map(r=>({...r,record_source:r.isTestCopy?"simulated":"live"}));
+  }
+  downloadBlob(JSON.stringify(payload,null,2),"application/json",exportName("json"));
+  showToast("JSON downloaded ("+rows.length+" rows)");
+}
+function exportExcel(){
+  const {cols,data}=exportTable();
+  const notice=STATE.preview ? `<tr><th colspan="${cols.length}" style="background:#ffdf9a;color:#513300;text-align:left">${testNotice(STATE.filtered)}</th></tr>` : "";
+  const h="<tr>"+cols.map(c=>`<th style="background:#132544;color:#fff">${esc(c)}</th>`).join("")+"</tr>";
+  const b=data.map(row=>"<tr>"+row.map(v=>`<td>${esc(v)}</td>`).join("")+"</tr>").join("");
+  downloadBlob(`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">${notice}${h}${b}</table></body></html>`,"application/vnd.ms-excel;charset=utf-8",exportName("xls"));
+  showToast("Excel downloaded ("+data.length+" rows)");
+}
 function exportPDF(){
-  const rows=STATE.filtered; if(!window.jspdf||!window.jspdf.jsPDF){window.print();return;}
+  const rows=STATE.filtered; if(!window.jspdf?.jsPDF?.API?.autoTable){
+    if (STATE.preview) {showToast("PDF library unavailable. Use CSV or retry when online.");return;}
+    window.print();return;
+  }
   const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"}); const dateStr=new Date().toISOString().slice(0,10);
   doc.setFillColor(19,37,68); doc.rect(0,0,doc.internal.pageSize.getWidth(),62,"F"); doc.setTextColor(255,255,255); doc.setFontSize(17);
-  doc.text("DIVA Research Study — Cyberpsychology Data Report",32,30); doc.setFontSize(10);
-  doc.text(`K.R. Mangalam University   |   Generated: ${dateStr}   |   Total Records: ${rows.length}`,32,48);
+  doc.text(STATE.preview ? "DIVA Test Mode  /  Simulated Preview" : "DIVA Research Study — Cyberpsychology Data Report",32,30); doc.setFontSize(10);
+  doc.text(STATE.preview ? testNotice(rows) : `K.R. Mangalam University   |   Generated: ${dateStr}   |   Total Records: ${rows.length}`,32,48);
   const g1=rows.filter(r=>r.age_group==="18-24"), g2=rows.filter(r=>r.age_group==="25-34");
   doc.autoTable({ startY:78, head:[["Age Group","Count","Avg Score (/4)","Avg Conf (Q7)","Avg Trust (Q8)","Avg Verify (Q9)","Avg Q10","Victims %"]], body:[["18–24 years",g1.length,avg(g1.map(r=>r.detection_score)).toFixed(2),avg(g1.map(r=>r.mean_confidence)).toFixed(2),avg(g1.map(r=>r.q8_trust)).toFixed(2),avg(g1.map(r=>r.q9_verify)).toFixed(2),avg(g1.map(r=>r.q10_reason)).toFixed(2),g1.length?Math.round(g1.filter(r=>r.victim).length/g1.length*100)+"%":"0%"],["25–34 years",g2.length,avg(g2.map(r=>r.detection_score)).toFixed(2),avg(g2.map(r=>r.mean_confidence)).toFixed(2),avg(g2.map(r=>r.q8_trust)).toFixed(2),avg(g2.map(r=>r.q9_verify)).toFixed(2),avg(g2.map(r=>r.q10_reason)).toFixed(2),g2.length?Math.round(g2.filter(r=>r.victim).length/g2.length*100)+"%":"0%"],["All Shown",rows.length,avg(rows.map(r=>r.detection_score)).toFixed(2),avg(rows.map(r=>r.mean_confidence)).toFixed(2),avg(rows.map(r=>r.q8_trust)).toFixed(2),avg(rows.map(r=>r.q9_verify)).toFixed(2),avg(rows.map(r=>r.q10_reason)).toFixed(2),rows.length?Math.round(rows.filter(r=>r.victim).length/rows.length*100)+"%":"0%"]], headStyles:{fillColor:[14,124,134]}, styles:{fontSize:9} });
-  doc.autoTable({ startY:doc.lastAutoTable.finalY+18, head:[["Date","Age","Gender","Score","Q7 Conf","Q8 Trust","Q9 Verify","Q10 AI","Victim","Q4 Impact","Q5 Rep","Q11 Help"]], body:rows.map(r=>[(r.submitted_at||"").slice(0,10),r.age_group,r.gender,`${r.detection_score}/4`,r.mean_confidence??"-",r.q8_trust??"-",r.q9_verify??"-",r.q10_reason??"-",Number(r.victim)===1?"Yes":"No",r.q4_mean??"-",Number(r.victim)!==1?"-":(r.q5_reported_police===1?"Yes":"No"),r.q11_outside_help||"-"]), headStyles:{fillColor:[19,37,68]}, styles:{fontSize:8.5} });
-  doc.save(`DIVA_Report_${dateStr}.pdf`); showToast("PDF report downloaded");
+  doc.autoTable({ startY:doc.lastAutoTable.finalY+18, head:[[...(STATE.preview?["Source"]:[]),"Date","Age","Gender","Score","Q7 Conf","Q8 Trust","Q9 Verify","Q10 AI","Victim","Q4 Impact","Q5 Rep","Q11 Help"]], body:rows.map(r=>[...(STATE.preview?[r.isTestCopy?"Simulated":"Live"]:[]),(r.submitted_at||"").slice(0,10),r.age_group,r.gender,`${r.detection_score}/4`,r.mean_confidence??"-",r.q8_trust??"-",r.q9_verify??"-",r.q10_reason??"-",Number(r.victim)===1?"Yes":"No",r.q4_mean??"-",Number(r.victim)!==1?"-":(r.q5_reported_police===1?"Yes":r.q5_reported_police===0?"No":"-"),r.q11_outside_help||"-"]), headStyles:{fillColor:[19,37,68]}, styles:{fontSize:8.5} });
+  if(STATE.preview){
+    for(let p=1;p<=doc.getNumberOfPages();p++){
+      doc.setPage(p);doc.setFontSize(9);doc.setTextColor(131,65,0);
+      doc.text(testNotice(rows)+"   |   Page "+p,40,doc.internal.pageSize.getHeight()-17);
+    }
+  }
+  doc.save(exportName("pdf")); showToast("PDF report downloaded");
 }
 
 document.querySelectorAll(".nav-tab").forEach(tab => tab.addEventListener("click", () => {
@@ -361,7 +574,8 @@ document.querySelectorAll(".nav-tab").forEach(tab => tab.addEventListener("click
 document.getElementById("loginBtn").addEventListener("click", loginLive);
 document.getElementById("pwInput").addEventListener("keydown", e => { if (e.key === "Enter") loginLive(); });
 document.getElementById("refreshBtn").addEventListener("click", loadData);
-document.getElementById("logoutBtn").addEventListener("click", () => { STATE.token=""; document.getElementById("pwInput").value=""; document.getElementById("dashView").classList.add("hidden"); document.getElementById("loginView").classList.remove("hidden"); document.getElementById("refreshBtn").classList.add("hidden"); document.getElementById("logoutBtn").classList.add("hidden"); });
+el("logoutBtn").addEventListener("click",logout);
+el("modeButton").addEventListener("click",togglePreview);
 document.getElementById("fGroup").addEventListener("change", renderDashboard);
 document.getElementById("fVictim").addEventListener("change", renderDashboard);
 document.getElementById("fSearch").addEventListener("input", renderDashboard);
