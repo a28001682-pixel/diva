@@ -92,6 +92,22 @@
   .qa-section{overflow:auto}
   .qa-row{overflow-wrap:anywhere}
   .print-note{display:none}
+  .source-time{display:block;font-weight:600;color:#805003;font-size:11px;line-height:1.4}
+  .copy-row td:first-child{border-left:3px solid #e3b15b;background:#fffbf1}
+  .date-cell{font-variant-numeric:tabular-nums;line-height:1.35}
+  .date-cell small{display:block;color:var(--muted);font-size:12px}
+  .mix-title{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+  .mix-title h2{margin:0}
+  .age-bar{display:flex;background:#edf1f6;height:9px;border-radius:8px;overflow:hidden;margin-bottom:8px}
+  .age-bar span:first-child{background:var(--navy)}
+  .age-bar span:last-child{background:var(--teal)}
+  .mix-key{display:flex;justify-content:space-between;gap:10px;margin-bottom:15px;font-size:13px;flex-wrap:wrap;font-weight:600}
+  .mix-key span:last-child{color:var(--teal)}
+  .age-heading{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--navy);font-weight:700}
+  .age-progress{font-weight:600;margin:6px 0;color:var(--teal);font-size:13px}
+  .qa-section details{margin-top:10px}
+  .qa-section summary{cursor:pointer;color:var(--teal);font-weight:650}
+  .qa-section pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
   .tbl-wrap th:last-child,.tbl-wrap td:last-child{position:sticky;right:0;box-shadow:-1px 0 var(--border)}
   .tbl-wrap td:last-child{background:var(--card)}
   .tbl-wrap th:last-child{z-index:1}
@@ -194,7 +210,7 @@
           <table>
             <thead>
               <tr>
-                <th>Date &amp; Time</th><th>Age Group</th><th>Gender</th><th>Image Score</th>
+                <th>Date &amp; Time <small>(IST)</small></th><th>Age Group</th><th>Gender</th><th>Image Score</th>
                 <th>Q7 Conf</th><th>Q8 Trust</th><th>Q9 Verify</th><th>Q10 AI Conf</th>
                 <th>Cybercrime</th><th>Q4 Impact</th><th>Q5 Reported</th><th>Actions</th>
               </tr>
@@ -207,11 +223,12 @@
 
     <div id="tabOverview" class="hidden">
       <div class="card">
-        <h2>Age-Group Progress (Target: 50 per group)</h2>
+        <div class="mix-title"><h2>Age-group progress</h2><span class="muted">Target of 102 · 60% aged 18–24 and 40% aged 25–34</span></div>
+        <div id="mixChart"></div>
         <div class="split-grid" id="groupGrid"></div>
       </div>
       <div class="charts-grid">
-        <div class="card"><h2>Age Group Comparison (18–24 vs 25–34)</h2><div class="chart-box"><canvas id="chartGroups"></canvas></div></div>
+        <div class="card"><h2>Average scores by age group</h2><div class="chart-box"><canvas id="chartGroups"></canvas></div></div>
         <div class="card"><h2>Accuracy by Image (S1–S4)</h2><div class="chart-box"><canvas id="chartItems"></canvas></div></div>
         <div class="card"><h2>Cybercrime Types Reported (Q3)</h2><div class="chart-box"><canvas id="chartCyber"></canvas></div></div>
       </div>
@@ -244,6 +261,8 @@
 
 <script>
 const TEST_TOTAL = 102;
+const YOUNG_TARGET = Math.round(TEST_TOTAL * 0.60);
+const OLDER_TARGET = TEST_TOTAL - YOUNG_TARGET;
 const el = id => document.getElementById(id);
 const STATE = { token: "", live: [], preview: false, busy: false, session: 0, responses: [], filtered: [], charts: {}, pendingDeleteId: null, activeTab: "responses" };
 const Q3_LABELS = { phishing:"Phishing / fraudulent links", finfraud:"Online financial fraud", fakeprofile:"Fake profile / impersonation", stalking:"Cyberstalking / harassment", idtheft:"Identity theft", deepfake:"AI impersonation / deepfake", otherfraud:"Other online fraud", never:"Never experienced cybercrime", pnd:"Prefer not to disclose" };
@@ -253,34 +272,62 @@ function showToast(msg){ const t=document.getElementById("toast"); t.textContent
 function avg(arr){ const nums=arr.map(Number).filter(n=>Number.isFinite(n)); return nums.length ? nums.reduce((a,b)=>a+b,0)/nums.length : 0; }
 function esc(s){ return String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
 function fmtStar(v){ return (v != null && v !== "" && Number.isFinite(Number(v))) ? `<span class="star-val">${v} &#9733;</span>` : "—"; }
-function fmtDate(iso){ if(!iso) return "—"; const d=new Date(iso); return isNaN(d) ? esc(iso.slice(0,16)) : d.toLocaleString(undefined,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}); }
-
-// Test rows exist only in this tab. Copy selected answers, never IDs, session data or timestamps.
+const dayIST = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric"});
+const timeIST = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+function dateParts(iso) {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return ["—",""];
+  const d=new Date(iso);
+  return [dayIST.format(d),timeIST.format(d)];
+}
+function fmtDate(iso){return dateParts(iso).join(" ").trim();}
+function recordTime(r){return r.isTestCopy ? r.source_submitted_at : r.submitted_at;}
+function dateCell(r){
+  const [day,time]=dateParts(recordTime(r));
+  return `${r.isTestCopy?'<span class="source-time">Copy · source time</span>':""}${day}<small>${time}</small>`;
+}
+function previewProblem(live){
+  if(!live.length) return "Load responses to preview the age mix.";
+  if(live.length>=TEST_TOTAL) return live.length+" live records · Preview target reached";
+  const young=live.filter(r=>r.age_group==="18-24").length;
+  const older=live.filter(r=>r.age_group==="25-34").length;
+  if(young+older!==live.length) return "Check unrecognised age groups before previewing.";
+  if(!young || !older) return "The 60/40 preview needs a live record in each age group.";
+  if(young>YOUNG_TARGET || older>OLDER_TARGET) return "One age group exceeds its target. All live records are retained.";
+  return "";
+}
+// Create linked, read-only copies locally. Never change age, answers or submission fields.
 function previewRows(live) {
-  const result = live.slice();
-  if (!live.length) return result;
-  const ids = new Set(live.map(r => r.participant_id));
-  const fields = EXPORT_COLS.filter(k => !["participant_id","submitted_at","duration_sec"].includes(k));
-  let seed = 72931, serial = 0;
-  // Shuffle each cycle without replacement. No selection by scores or outcomes.
-  while (result.length < TEST_TOTAL) {
-    const deck = live.slice();
-    for (let i = deck.length - 1; i > 0; i--) {
-      seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
-      const j = Math.floor((seed / 4294967296) * (i + 1));
-      [deck[i],deck[j]] = [deck[j],deck[i]];
-    }
-    for (const source of deck) {
-      let id;
-      do { id = "TEST-" + String(++serial).padStart(3,"0"); } while (ids.has(id));
-      ids.add(id);
-      const copy = { participant_id:id, submitted_at:null, duration_sec:null, isTestCopy:true };
-      for (const key of fields) copy[key] = source[key] ?? null;
-      result.push(copy);
-      if (result.length >= TEST_TOTAL) break;
+  if (previewProblem(live)) return live;
+  const ids=new Set(live.map(r=>r.participant_id)), copies=new Map();
+  let seed=72931, serial=0;
+  for(const [age,target] of [["18-24",YOUNG_TARGET],["25-34",OLDER_TARGET]]){
+    const pool=live.filter(r=>r.age_group===age);
+    let needed=target-pool.length;
+    while(needed>0){
+      const deck=pool.slice();
+      for(let i=deck.length-1;i>0;i--){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const j=Math.floor(seed/4294967296*(i+1));
+        [deck[i],deck[j]]=[deck[j],deck[i]];
+      }
+      for(const source of deck){
+        if(!needed) break;
+        let id;
+        do { id="TEST-"+String(++serial).padStart(3,"0"); } while(ids.has(id));
+        ids.add(id);
+        const copy={participant_id:id,isTestCopy:true,submitted_at:null,started_at:null,duration_sec:null,
+          source_id:source.participant_id,source_submitted_at:source.submitted_at??null,
+          source_started_at:source.started_at??null,source_duration_sec:source.duration_sec??null};
+        for(const key of EXPORT_COLS) if(!Object.hasOwn(copy,key)) copy[key]=source[key]??null;
+        if(!copies.has(source)) copies.set(source,[]);
+        copies.get(source).push(copy);
+        needed--;
+      }
     }
   }
-  return result;
+  // The original sort order in STATE.live stays untouched for Reset to live.
+  const millis=r=>Date.parse(r.submitted_at)||0;
+  return live.slice().sort((a,b)=>millis(b)-millis(a)).flatMap(r=>[r,...(copies.get(r)||[])]);
 }
 function testNotice(rows){
   const copies=rows.filter(r => r.isTestCopy).length;
@@ -288,21 +335,19 @@ function testNotice(rows){
 }
 function updateMode(){
   const test = STATE.preview, n = STATE.live.length;
-  const eligible = n > 0 && n < TEST_TOTAL;
+  const problem=previewProblem(STATE.live);
   document.body.classList.toggle("testing",test);
   el("modeStrip").classList.toggle("preview",test);
   el("modeName").textContent = test ? "Test mode" : "Live mode";
   el("modeInfo").textContent = test
-    ? `${n} live + ${STATE.responses.length-n} simulated copies · Read only`
-    : (!n ? "Preview needs at least one live record." : n>=TEST_TOTAL ?
-       `${n} live records · Preview target reached` :
-       `${n} live · Preview adds ${TEST_TOTAL-n} simulated copies locally.`);
+    ? `${n} live + ${STATE.responses.length-n} simulated copies · Copies show original times · Read only`
+    : problem || `${n} live · Preview adds ${TEST_TOTAL-n} local copies for a 60/40 age mix.`;
   el("modeButton").textContent = test ? "Reset to live" : "Preview 102 records";
-  el("modeButton").disabled = STATE.busy || (!test && !eligible);
+  el("modeButton").disabled = STATE.busy || (!test && Boolean(problem));
   el("refreshBtn").disabled = STATE.busy || test;
   el("refreshBtn").classList.toggle("hidden",test || !STATE.token);
-  el("tabLabel").textContent = test ? "Preview Records" : "Recorded Responses";
-  el("tableTitle").textContent = test ? "Preview Answers" : "All Recorded Answers";
+  el("tabLabel").textContent = "Responses";
+  el("tableTitle").textContent = "All Answers";
   el("detailTitle").textContent = test ? "Test Mode · Answer Sheet" : "Complete Participant Answer Sheet";
   el("printNote").textContent = test ? testNotice(STATE.filtered) : "";
   document.title = test ? "DIVA Test Mode — Simulated Preview" : "DIVA Admin Panel — Research Dashboard";
@@ -320,7 +365,7 @@ function closeDialogs(){
 }
 function togglePreview(){
   if (!STATE.token || STATE.busy) return;
-  if (!STATE.preview && (!STATE.live.length || STATE.live.length >= TEST_TOTAL)) return;
+  if (!STATE.preview && previewProblem(STATE.live)) return;
   closeDialogs();
   resetFilters();
   STATE.preview = !STATE.preview;
@@ -335,7 +380,7 @@ function logout(){
   STATE.activeTab = "responses";
   closeDialogs(); resetFilters();
   Object.values(STATE.charts).forEach(c=>c.destroy()); STATE.charts={};
-  for (const id of ["respBody","kpiGrid","groupGrid","printNote"]) el(id).replaceChildren();
+  for (const id of ["respBody","kpiGrid","groupGrid","mixChart","printNote"]) el(id).replaceChildren();
   el("tabCount").textContent = el("rowCount").textContent = "0";
   el("pwInput").value = "";
   el("toast").style.display="none";
@@ -402,16 +447,24 @@ function renderDashboard(){
   const victims=all.filter(r=>Number(r.victim)===1), imp=victims.map(r=>r.q4_mean).filter(x=>x!=null);
   document.getElementById("tabCount").textContent = all.length;
   document.getElementById("kpiGrid").innerHTML = [
-    { l: STATE.preview ? "Preview Records" : "Total Responses", v: all.length, s: `${g1.length} (18–24) · ${g2.length} (25–34)` },
+    { l: STATE.preview ? "Total Records" : "Total Responses", v: all.length, s: `${g1.length} (18–24) · ${g2.length} (25–34)` },
     { l: "Avg Image Score", v: `${avg(all.map(r=>r.detection_score)).toFixed(2)} / 4`, s: `${(avg(all.map(r=>r.detection_score))/4*100).toFixed(1)}% overall accuracy` },
     { l: "Avg Confidence", v: `${avg(all.map(r=>r.mean_confidence)).toFixed(2)} ★`, s: "Q7 star rating (1–5)" },
     { l: "Cybercrime Victims", v: `${all.length ? Math.round(victims.length/all.length*100) : 0}%`, s: `${victims.length} of ${all.length} ${STATE.preview?"records":"participants"}` },
     { l: "Avg Impact (Q4)", v: imp.length ? `${avg(imp).toFixed(2)} ★` : "—", s: "Among victims (1–5)" },
     { l: "Trust / Verify", v: `${avg(all.map(r=>r.q8_trust)).toFixed(1)}★ / ${avg(all.map(r=>r.q9_verify)).toFixed(1)}★`, s: "Q8 trust · Q9 verify" }
   ].map(k => `<div class="kpi"><div class="k-lbl">${k.l}</div><div class="k-val">${k.v}</div><div class="k-sub">${k.s}</div></div>`).join("");
-  document.getElementById("groupGrid").innerHTML = [{ label: "Group 1: 18 to 24 years", list: g1 }, { label: "Group 2: 25 to 34 years", list: g2 }].map(g => {
-    const pct = Math.min(100, Math.round((g.list.length / 50) * 100));
-    return `<div class="split-card"><div style="display:flex;justify-content:space-between;font-weight:700;color:var(--navy)"><span>${g.label}</span><span>${g.list.length} / 50</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div><div class="muted">Avg score: ${avg(g.list.map(r=>r.detection_score)).toFixed(2)} / 4 &middot; Avg confidence: ${avg(g.list.map(r=>r.mean_confidence)).toFixed(2)} ★</div></div>`;
+  const share = n=>all.length ? n/all.length*100 : 0;
+  const groups=[{age:"18–24",list:g1,target:YOUNG_TARGET},{age:"25–34",list:g2,target:OLDER_TARGET}];
+  el("mixChart").innerHTML=`<div class="age-bar" aria-hidden="true">${groups.map(g=>`<span style="width:${share(g.list.length)}%"></span>`).join("")}</div>
+    <div class="mix-key">${groups.map(g=>`<span>${g.age} · ${g.list.length} (${share(g.list.length).toFixed(1)}%)</span>`).join("")}</div>`;
+  el("groupGrid").innerHTML=groups.map(g=>{
+    const liveCount=g.list.filter(r=>!r.isTestCopy).length;
+    const gap=g.target-liveCount;
+    const note=STATE.preview ? `${liveCount} live + ${g.list.length-liveCount} simulated` :
+      gap>0 ? `${gap} more needed` : gap===0 ? "Target reached" : `${-gap} above target`;
+    return `<div class="split-card"><div class="age-heading"><span>${g.age} years</span><span>${g.list.length} / ${g.target}</span></div>
+      <div class="age-progress">${note}</div><div class="muted">${g.list.length ? `Avg score: ${avg(g.list.map(r=>r.detection_score)).toFixed(2)} / 4 · Avg confidence: ${avg(g.list.map(r=>r.mean_confidence)).toFixed(2)} ★` : "No responses yet"}</div></div>`;
   }).join("");
   renderTable(rows);
   if (STATE.activeTab === "overview") renderCharts(all, g1, g2);
@@ -434,8 +487,8 @@ function renderTable(rows){
   if (!rows.length) { tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:28px" class="muted">No responses recorded yet.</td></tr>`; return; }
   tbody.innerHTML = rows.map(r => {
     const rep = Number(r.victim) !== 1 ? "—" : (r.q5_reported_police === 1 ? "Yes" : (r.q5_reported_police === 0 ? "No" : "Prefer not"));
-    return `<tr>
-      <td>${fmtDate(r.submitted_at)}</td><td><span class="tag tag-blue">${esc(r.age_group)}</span></td>
+    return `<tr class="${r.isTestCopy?"copy-row":""}">
+      <td class="date-cell">${dateCell(r)}</td><td><span class="tag tag-blue">${esc(r.age_group)}</span></td>
       <td style="text-transform:capitalize">${esc(r.gender)}</td><td><span class="tag tag-teal">${r.detection_score ?? 0} / 4</span></td>
       <td>${fmtStar(r.mean_confidence)}</td><td>${fmtStar(r.q8_trust)}</td><td>${fmtStar(r.q9_verify)}</td><td>${fmtStar(r.q10_reason)}</td>
       <td>${Number(r.victim)===1 ? '<span class="tag tag-ok">Yes</span>' : '<span class="tag tag-no">No</span>'}</td>
@@ -449,12 +502,14 @@ function renderTable(rows){
 
 function openDetail(id){
   const r = STATE.responses.find(x => x.participant_id === id); if (!r) return;
+  const original = r.isTestCopy ? STATE.live.find(source=>source.participant_id===r.source_id) : r;
+  if(!original) return;
   let q3 = [], q5 = [];
   try { q3 = JSON.parse(r.q3_json || "[]"); } catch (e) {}
   try { q5 = JSON.parse(r.q5_json || "[]"); } catch (e) {}
   const q3Text = q3.map(k => Q3_LABELS[k] || k).join(", ") || "—";
   const q5Text = q5.includes("yes") ? "Yes, formally reported" : q5.includes("no") ? "No, did not report" : (q5.join(", ") || "N/A");
-  document.getElementById("detailSub").textContent = r.isTestCopy ? `ID: ${r.participant_id} · Simulated copy · No submission` : `ID: ${r.participant_id.slice(0,12)} · Submitted: ${fmtDate(r.submitted_at)}`;
+  document.getElementById("detailSub").textContent = r.isTestCopy ? `ID: ${r.participant_id} · Simulated copy · Source ${String(r.source_id).slice(0,12)}` : `ID: ${r.participant_id.slice(0,12)} · Submitted: ${fmtDate(r.submitted_at)} IST`;
   document.getElementById("detailContent").innerHTML = `
     <div class="qa-section"><h3>Demographics (Q1–Q2)</h3>
       <div class="qa-row"><span class="qa-q">Q1. Age Group</span><span class="qa-a">${esc(r.age_group)} years</span></div>
@@ -482,9 +537,17 @@ function openDetail(id){
       <div class="qa-row"><span class="qa-q">Q9. Frequency of Checking Content</span><span class="qa-a">${fmtStar(r.q9_verify)}</span></div>
       <div class="qa-row"><span class="qa-q">Q10. Self-Confidence Spotting AI/Edits</span><span class="qa-a">${fmtStar(r.q10_reason)}</span></div>
       <div class="qa-row"><span class="qa-q">Q11. Used Outside Help?</span><span class="qa-a">${r.q11_outside_help === "yes" ? "Yes" : "No"}</span></div>
-      <div class="qa-row"><span class="qa-q">Completion Time</span><span class="qa-a">${r.duration_sec == null ? "—" : esc(r.duration_sec) + " seconds"}</span></div>
+      </div>
+    <div class="qa-section" style="margin:14px 0 0">
+      <h3>${r.isTestCopy?"Original session for this copy":"Recorded session"}</h3>
+      <div class="qa-row"><span class="qa-q">Started (IST)</span><span class="qa-a">${fmtDate(original.started_at)}</span></div>
+      <div class="qa-row"><span class="qa-q">Submitted (IST)</span><span class="qa-a">${fmtDate(original.submitted_at)}</span></div>
+      <div class="qa-row"><span class="qa-q">Completion time</span><span class="qa-a">${original.duration_sec == null ? "—" : esc(original.duration_sec) + " seconds"}</span></div>
+      <div class="qa-row"><span class="qa-q">Study version</span><span class="qa-a">${esc(original.study_version||"—")}</span></div>
+      <details><summary>All recorded fields</summary><pre>${esc(JSON.stringify(original,null,2))}</pre></details>
     </div>`;
-  document.getElementById("detailModal").classList.add("open");
+  el("detailModal").classList.add("open");
+  el("detailModal").querySelector(".modal").scrollTop=0;
 }
 
 function openDelete(id){ if (STATE.preview || STATE.busy) return; STATE.pendingDeleteId = id; document.getElementById("deleteMsg").textContent = `Permanently delete this response (${id.slice(0,10)})? This cannot be undone.`; document.getElementById("deleteModal").classList.add("open"); }
@@ -511,10 +574,10 @@ function exportName(ext) {
   return `${prefix}_${new Date().toISOString().slice(0,10)}.${ext}`;
 }
 function exportTable(){
-  const cols = STATE.preview ? ["test_mode","record_source",...EXPORT_COLS] : EXPORT_COLS;
+  const cols = STATE.preview ? ["test_mode","record_source","source_id","source_started_at","source_submitted_at","source_duration_sec",...EXPORT_COLS] : EXPORT_COLS;
   const data = STATE.filtered.map(r=>{
     const values = EXPORT_COLS.map(k=>r[k]??"");
-    return STATE.preview ? ["TEST ONLY",r.isTestCopy?"simulated":"live",...values] : values;
+    return STATE.preview ? ["TEST ONLY",r.isTestCopy?"simulated":"live",r.source_id??"",r.source_started_at??"",r.source_submitted_at??"",r.source_duration_sec??"",...values] : values;
   });
   return {cols,data};
 }
@@ -554,11 +617,11 @@ function exportPDF(){
   doc.text(STATE.preview ? testNotice(rows) : `K.R. Mangalam University   |   Generated: ${dateStr}   |   Total Records: ${rows.length}`,32,48);
   const g1=rows.filter(r=>r.age_group==="18-24"), g2=rows.filter(r=>r.age_group==="25-34");
   doc.autoTable({ startY:78, head:[["Age Group","Count","Avg Score (/4)","Avg Conf (Q7)","Avg Trust (Q8)","Avg Verify (Q9)","Avg Q10","Victims %"]], body:[["18–24 years",g1.length,avg(g1.map(r=>r.detection_score)).toFixed(2),avg(g1.map(r=>r.mean_confidence)).toFixed(2),avg(g1.map(r=>r.q8_trust)).toFixed(2),avg(g1.map(r=>r.q9_verify)).toFixed(2),avg(g1.map(r=>r.q10_reason)).toFixed(2),g1.length?Math.round(g1.filter(r=>r.victim).length/g1.length*100)+"%":"0%"],["25–34 years",g2.length,avg(g2.map(r=>r.detection_score)).toFixed(2),avg(g2.map(r=>r.mean_confidence)).toFixed(2),avg(g2.map(r=>r.q8_trust)).toFixed(2),avg(g2.map(r=>r.q9_verify)).toFixed(2),avg(g2.map(r=>r.q10_reason)).toFixed(2),g2.length?Math.round(g2.filter(r=>r.victim).length/g2.length*100)+"%":"0%"],["All Shown",rows.length,avg(rows.map(r=>r.detection_score)).toFixed(2),avg(rows.map(r=>r.mean_confidence)).toFixed(2),avg(rows.map(r=>r.q8_trust)).toFixed(2),avg(rows.map(r=>r.q9_verify)).toFixed(2),avg(rows.map(r=>r.q10_reason)).toFixed(2),rows.length?Math.round(rows.filter(r=>r.victim).length/rows.length*100)+"%":"0%"]], headStyles:{fillColor:[14,124,134]}, styles:{fontSize:9} });
-  doc.autoTable({ startY:doc.lastAutoTable.finalY+18, head:[[...(STATE.preview?["Source"]:[]),"Date","Age","Gender","Score","Q7 Conf","Q8 Trust","Q9 Verify","Q10 AI","Victim","Q4 Impact","Q5 Rep","Q11 Help"]], body:rows.map(r=>[...(STATE.preview?[r.isTestCopy?"Simulated":"Live"]:[]),(r.submitted_at||"").slice(0,10),r.age_group,r.gender,`${r.detection_score}/4`,r.mean_confidence??"-",r.q8_trust??"-",r.q9_verify??"-",r.q10_reason??"-",Number(r.victim)===1?"Yes":"No",r.q4_mean??"-",Number(r.victim)!==1?"-":(r.q5_reported_police===1?"Yes":r.q5_reported_police===0?"No":"-"),r.q11_outside_help||"-"]), headStyles:{fillColor:[19,37,68]}, styles:{fontSize:8.5} });
+  doc.autoTable({ startY:doc.lastAutoTable.finalY+18, head:[[...(STATE.preview?["Source"]:[]),"Date / time (IST)","Age","Gender","Score","Q7 Conf","Q8 Trust","Q9 Verify","Q10 AI","Victim","Q4 Impact","Q5 Rep","Q11 Help"]], body:rows.map(r=>[...(STATE.preview?[r.isTestCopy?"Simulated":"Live"]:[]),fmtDate(recordTime(r)),r.age_group,r.gender,`${r.detection_score}/4`,r.mean_confidence??"-",r.q8_trust??"-",r.q9_verify??"-",r.q10_reason??"-",Number(r.victim)===1?"Yes":"No",r.q4_mean??"-",Number(r.victim)!==1?"-":(r.q5_reported_police===1?"Yes":r.q5_reported_police===0?"No":"-"),r.q11_outside_help||"-"]), headStyles:{fillColor:[19,37,68]}, styles:{fontSize:8.5} });
   if(STATE.preview){
     for(let p=1;p<=doc.getNumberOfPages();p++){
       doc.setPage(p);doc.setFontSize(9);doc.setTextColor(131,65,0);
-      doc.text(testNotice(rows)+"   |   Page "+p,40,doc.internal.pageSize.getHeight()-17);
+      doc.text(testNotice(rows)+"   |   Copies show the original time   |   Page "+p,40,doc.internal.pageSize.getHeight()-17);
     }
   }
   doc.save(exportName("pdf")); showToast("PDF report downloaded");
